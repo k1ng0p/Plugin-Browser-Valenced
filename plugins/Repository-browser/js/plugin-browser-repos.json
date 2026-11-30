@@ -238,7 +238,13 @@
       "url": "https://cheikhhachem.github.io/valenced-plugins/index.json",
       "source": "https://github.com/cheikhhachem/valenced-plugins",
       "discord": "460603743390662666",
-      "badges": ["Utility", "beta"]
+      "badges": ["Utility"]
+    },
+    {
+      "url": "https://mixicat.github.io/Valenced-BetterDiscord-Theme-Support/",
+      "source": "https://github.com/MIXICAT/Valenced-BetterDiscord-Theme-Support",
+      "discord": "1217475778761981992",
+      "badges": ["Utility"]
     }
   ]
 }
