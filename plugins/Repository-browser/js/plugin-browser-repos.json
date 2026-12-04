@@ -263,6 +263,12 @@
       "source": "https://github.com/mysticentity/mysticentity.github.io",
       "discord": "131929165292240896",
       "badges": ["Themes"]
+    },
+    {
+      "url": "https://sugar-stained.github.io/jaxmans-plugins/",
+      "source": "https://github.com/sugar-stained/jaxmans-plugins",
+      "discord": "1244383861324906606",
+      "badges": ["Utility"]
     }
   ]
 }
