@@ -251,6 +251,18 @@
       "source": "https://github.com/kilkproduct/shitthemes",
       "discord": "1408812084837224488",
       "badges": ["Themes"]
+    },
+    {
+      "url": "https://hirotakaio.github.io/hirotaka-plugin/index.json",
+      "source": "https://github.com/hirotakaio/hirotaka-plugin",
+      "discord": "958675374223532062",
+      "badges": ["Utility"]
+    },
+    {
+      "url": "https://mysticentity.github.io/index.json",
+      "source": "https://github.com/mysticentity/mysticentity.github.io",
+      "discord": "131929165292240896",
+      "badges": ["Themes"]
     }
   ]
 }
