@@ -269,6 +269,24 @@
       "source": "https://github.com/sugar-stained/jaxmans-plugins",
       "discord": "1244383861324906606",
       "badges": ["Utility"]
+    },
+    {
+      "url": "https://sugar-stained.github.io/valenced-voice-changer/index.json",
+      "source": "https://github.com/sugar-stained/valenced-voice-changer",
+      "discord": "1244383861324906606",
+      "badges": ["Utility"]
+    },
+    {
+      "url": "https://github.com/Z3EM99/valenced-plugins",
+      "source": "https://github.com/Z3EM99/valenced-plugins",
+      "discord": "1220592446233247837",
+      "badges": ["Utility"]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/micdihishard/valenced-gradients/main/index.json",
+      "source": "https://github.com/micdihishard/valenced-gradients",
+      "discord": "",
+      "badges": ["Themes"]
     }
   ]
 }
