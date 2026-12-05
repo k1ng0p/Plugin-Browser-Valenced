@@ -265,7 +265,7 @@
       "badges": ["Themes"]
     },
     {
-      "url": "https://sugar-stained.github.io/jaxmans-plugins/",
+      "url": "https://sugar-stained.github.io/jaxmans-plugins/index.json",
       "source": "https://github.com/sugar-stained/jaxmans-plugins",
       "discord": "1244383861324906606",
       "badges": ["Utility"]
