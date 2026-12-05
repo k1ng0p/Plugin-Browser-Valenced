@@ -269,6 +269,12 @@
       "source": "https://github.com/sugar-stained/jaxmans-plugins",
       "discord": "1244383861324906606",
       "badges": ["Utility"]
+    },
+    {
+      "url": "https://fyrek1d.github.io/valenced-quick-delete",
+      "source": "https://github.com/fyrek1d/valenced-quick-delete",
+      "discord": "864272431640608828",
+      "badges": ["Utility"]
     }
   ]
 }
