@@ -281,6 +281,30 @@
       "source": "https://github.com/micdihishard/valenced-gradients",
       "discord": "",
       "badges": ["Themes"]
+    },
+    {
+      "url": "https://1lyst4r.github.io/valenced-plugins/",
+      "source": "https://github.com/1lyst4r/valenced-plugins",
+      "discord": "1143371202480590920",
+      "badges": ["Utility"]
+    },
+    {
+      "url": "https://vlibnull.github.io/valenced-plugins/",
+      "source": "https://github.com/vlibNull/valenced-plugins",
+      "discord": "954906995431989260",
+      "badges": ["Utility"]
+    },
+    {
+      "url": "https://wthora597-creator.github.io/valenced-silent-delete/",
+      "source": "https://github.com/wthora597-creator/valenced-silent-delete",
+      "discord": "1348025017233047634",
+      "badges": ["Utility"]
+    },
+    {
+      "url": "https://tapochekqwq.github.io/wannings-plugins/",
+      "source": "https://github.com/TapochekQwq/wannings-plugins",
+      "discord": "417434667969413120",
+      "badges": ["Utility"]
     }
   ]
 }
