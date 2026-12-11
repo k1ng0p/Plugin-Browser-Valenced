@@ -317,6 +317,12 @@
       "source": "https://github.com/maltsoup/valenced-fake-typing",
       "discord": "757734679687463022",
       "badges": ["Utility"]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Anezium/valenced-transcript/main/index.json",
+      "source": "https://github.com/Anezium/valenced-transcript",
+      "discord": "232115198779981824",
+      "badges": ["Utility"]
     }
   ]
 }
