@@ -1,14 +1,16 @@
 import { Checkbox } from '@valenced/components'
+import { Tokens } from '@valenced/discord/common/tokens'
 import { Design } from '@valenced/discord/design'
+import { ReactNativeSafeAreaContext } from '@valenced/externals/react-native-safe-area-context'
 import { React, ReactNative } from '@valenced/react'
-import { cachedAvatar, catalog, discordUser, githubAvatar, newRepoCount, save, unreadCount, useStore } from './data'
-import { AVATAR_SIZE, ICON_INDENT, NOTICE, SUPPORT_NOTICE, asset, confirm, h, icon, iconSlot, inform, isRemote } from './shared'
+import { cachedAvatar, catalog, discordUser, githubAvatar, newRepoCount, unreadCount, useStore } from './data'
+import { AVATAR_SIZE, ICON_INDENT, NOTICE, SUPPORT_NOTICE, asset, h, icon, iconSlot, inform, isRemote } from './shared'
 import { PluginByline, WarningNote } from './sheets'
 import type { CopyKind } from './duplicates'
 import type { ListedPlugin, Listing, Note, Repo } from './shared'
 export type CardUpdate = { from: string; to: string; state: 'ready' | 'busy' | 'pending'; onPress: () => void }
 
-export function RepoAvatar({ repo, listing, epoch, person }: { repo: Repo; listing?: Listing; epoch: number; person?: boolean }) {
+export function RepoAvatar({ repo, listing, epoch, person, size = AVATAR_SIZE }: { repo: Repo; listing?: Listing; epoch: number; person?: boolean; size?: number }) {
 	const { Image, View } = ReactNative
 	const [discordUrl, setDiscordUrl] = React.useState<string | null>(() => (repo.discord ? cachedAvatar(repo.discord) : null))
 	const [failed, setFailed] = React.useState(0)
@@ -30,14 +32,14 @@ export function RepoAvatar({ repo, listing, epoch, person }: { repo: Repo; listi
 		.filter(isRemote)
 		.filter((url, index, all) => all.indexOf(url) === index)
 
-	const frame = (child: any) => h(View, { style: { width: AVATAR_SIZE, height: AVATAR_SIZE, alignItems: 'center', justifyContent: 'center' } }, child)
+	const frame = (child: any) => h(View, { style: { width: size, height: size, alignItems: 'center', justifyContent: 'center' } }, child)
 
 	if (failed >= candidates.length) return frame(icon(isRemote(listing?.icon) ? undefined : listing?.icon))
 	return frame(
 		h(Image, {
 			key: candidates[failed],
 			source: { uri: candidates[failed] },
-			style: { width: AVATAR_SIZE, height: AVATAR_SIZE, borderRadius: AVATAR_SIZE / 2, backgroundColor: '#4E5058' },
+			style: { width: size, height: size, borderRadius: size / 2, backgroundColor: '#4E5058' },
 			onError: () => setFailed((count: number) => count + 1),
 		}),
 	)
@@ -79,7 +81,8 @@ export function PluginCard(props: PluginCardProps) {
 						View,
 						{ style: { flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 } },
 						iconSlot(icon(plugin.icon, 'PuzzlePieceIcon')),
-						h(Text, { variant: 'heading-lg/semibold', style: { flex: 1 } }, plugin.name),
+						h(Text, { variant: 'heading-lg/semibold', numberOfLines: 1, style: { flexShrink: 1 } }, plugin.name),
+						version ? h(Text, { variant: 'text-xs/medium', color: 'text-muted', style: { marginLeft: 8 } }, version) : null,
 					),
 					selectable
 						? h(View, { style: { marginLeft: 8 } }, h(Checkbox, { checked: !!selected, onToggle: onPress }))
@@ -92,15 +95,15 @@ export function PluginCard(props: PluginCardProps) {
 				h(
 					View,
 					{ style: { paddingLeft: ICON_INDENT, marginTop: 6 } },
-					!compact && h(PluginByline, { plugin, version }),
+					!compact && h(PluginByline, { plugin }),
 					origin && h(Text, { color: 'text-muted', variant: 'text-sm/medium', style: { marginTop: 2 } }, origin),
-					h(Text, { variant: 'text-md/medium', style: { marginTop: compact ? 0 : 4 } }, plugin.description),
+					h(Text, { variant: 'text-md/medium', numberOfLines: 3, style: { marginTop: compact ? 0 : 6 } }, plugin.description),
 					copies && h(Pressable, { onPress: copies.onPress, style: { alignSelf: 'flex-start', marginTop: 6 } }, h(Badge, { label: copies.label, tone: COPY_TONES[copies.kind] })),
 					pinned && h(Text, { variant: 'text-sm/semibold', color: 'text-link', style: { marginTop: 6 } }, 'Pinned \u2022 updates are skipped'),
 					update &&
 						h(
 							View,
-							{ style: { flexDirection: 'row', alignItems: 'center', marginTop: 8 } },
+							{ style: { flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: 8, backgroundColor: 'rgba(88, 101, 242, 0.14)' } },
 							h(
 								Text,
 								{ variant: 'text-sm/semibold', color: update.state === 'pending' ? 'text-muted' : 'text-link', style: { flex: 1 } },
@@ -126,27 +129,81 @@ export function NoteBanner({ note }: { note: Note }) {
 	)
 }
 
-export function CountsCard({ repos, stats, loading }: { repos: number; stats: { label: string; value: number }[]; loading: number }) {
-	const { View } = ReactNative
+export type Tile = { label: string; value: number; accent?: boolean; onPress: () => void }
+
+export function OverviewGrid({ tiles, loading }: { tiles: Tile[]; loading: number }) {
+	const { Pressable, View } = ReactNative
 	const { Card, Text } = Design
-	const stat = (value: number, label: string) =>
-		h(
-			View,
-			{ key: label, style: { flexDirection: 'row', alignItems: 'baseline', gap: 4 } },
-			h(Text, { variant: 'text-md/semibold' }, String(value)),
-			h(Text, { variant: 'text-sm/medium', color: 'text-muted' }, label),
-		)
-	// the stats spread edge to edge so the row fills the card whatever the counts are
+	const rows = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, index) => tiles.slice(index * 2, index * 2 + 2))
 	return h(
-		Card,
-		{ border: 'strong', style: { paddingVertical: 8, paddingHorizontal: 12 } },
-		h(
-			View,
-			{ style: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 10, rowGap: 2 } },
-			stat(repos, repos === 1 ? 'Repository' : 'Repositories'),
-			...stats.map(item => stat(item.value, item.label)),
+		View,
+		{ style: { gap: 8 } },
+		...rows.map((row, index) =>
+			h(
+				View,
+				{ key: index, style: { flexDirection: 'row', gap: 8 } },
+				...row.map(tile =>
+					h(
+						Pressable,
+						{ key: tile.label, onPress: tile.onPress, style: { flex: 1 } },
+						h(
+							Card,
+							{ border: 'strong', style: { paddingVertical: 12, paddingHorizontal: 14 } },
+							h(Text, { variant: 'heading-lg/semibold', color: tile.accent ? 'text-link' : 'text-default' }, String(tile.value)),
+							h(Text, { variant: 'text-xs/medium', color: 'text-muted' }, tile.label),
+						),
+					),
+				),
+				row.length === 1 ? h(View, { key: 'gap', style: { flex: 1 } }) : null,
+			),
 		),
-		loading ? h(Text, { variant: 'text-xs/medium', color: 'text-muted', style: { marginTop: 2 } }, `Loading ${loading} more...`) : null,
+		loading ? h(Text, { variant: 'text-xs/medium', color: 'text-muted', style: { paddingHorizontal: 4 } }, `Loading ${loading} more repositories...`) : null,
+	)
+}
+
+export type Section = 'home' | 'browse' | 'installed' | 'updates' | 'settings'
+
+// the first name Discord knows is used, so a missing icon falls back to one that exists
+const SECTIONS: { id: Section; label: string; icon: string[] }[] = [
+	{ id: 'home', label: 'Home', icon: ['HouseIcon', 'HomeIcon', 'ic_browse_channel'] },
+	{ id: 'browse', label: 'Browse', icon: ['CompassIcon', 'MagnifyingGlassIcon', 'PuzzlePieceIcon'] },
+	{ id: 'installed', label: 'Installed', icon: ['CircleCheckIcon'] },
+	{ id: 'updates', label: 'Updates', icon: ['DownloadIcon'] },
+	{ id: 'settings', label: 'Settings', icon: ['SettingsIcon'] },
+]
+
+// Discord has no tab bar component, so this one is built from pressables
+export type TabBadge = { count: number | '!'; tone: 'alert' | 'info' | 'warn' }
+const BADGE_COLORS = { alert: '#F23F42', info: '#5865F2', warn: '#F0B232' }
+
+export function BottomBar({ section, badges, onSelect }: { section: Section; badges: Partial<Record<Section, TabBadge>>; onSelect: (section: Section) => void }) {
+	const { Image, Pressable, View } = ReactNative
+	const { Text } = Design
+	const { bottom } = ReactNativeSafeAreaContext.useSafeAreaInsets()
+	return h(
+		View,
+		{ style: { flexDirection: 'row', paddingTop: 8, paddingBottom: 8 + bottom, borderTopWidth: 1, borderTopColor: '#2F2F31' } },
+		...SECTIONS.map(item => {
+			const active = item.id === section
+			const badge = badges[item.id]
+			return h(
+				Pressable,
+				{ key: item.id, onPress: () => onSelect(item.id), accessibilityRole: 'tab', accessibilityState: { selected: active }, style: { flex: 1, alignItems: 'center', gap: 2 } },
+				h(
+					View,
+					null,
+					h(Image, { source: item.icon.map(asset).find(Boolean) ?? asset('ic_browse_channel'), style: { width: 24, height: 24, tintColor: active ? Tokens.default.colors.TEXT_BRAND : '#B5BAC1' } }),
+					badge && badge.count !== 0
+						? h(
+								View,
+								{ style: { position: 'absolute', top: -4, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: BADGE_COLORS[badge.tone] } },
+								h(Text, { variant: 'text-xs/bold', style: { color: badge.tone === 'warn' ? '#1E1F22' : '#FFFFFF', fontSize: 10 } }, typeof badge.count === 'number' && badge.count > 99 ? '99+' : String(badge.count)),
+							)
+						: null,
+				),
+				h(Text, { variant: 'text-xs/medium', color: active ? 'text-link' : 'text-muted' }, item.label),
+			)
+		}),
 	)
 }
 
@@ -161,44 +218,75 @@ export function TipNote({ text }: { text: string }) {
 
 export function Notice() {
 	const { View } = ReactNative
-	const { Button, Card, IconButton, Text } = Design
-	const hidden = useStore()?.noticeHidden
-	if (hidden) return null
-
-	// the warning stays gone for good, updates do not bring it back
-	const hide = async () => {
-		if (await confirm('Hide this warning?', "It won't be shown again, even after updates.", 'Hide')) await save({ noticeHidden: true })
-	}
-
+	const { Button, Card, Text } = Design
 	return h(
 		Card,
-		{ border: 'strong', style: { paddingVertical: 14, paddingHorizontal: 16 } },
-		h(Text, { variant: 'text-md/semibold', color: 'text-feedback-warning', style: { fontWeight: 'bold', marginBottom: 12 } }, SUPPORT_NOTICE),
+		{ border: 'strong', style: { paddingVertical: 12, paddingHorizontal: 14, gap: 8 } },
 		h(
 			View,
-			{ style: { flexDirection: 'row', alignItems: 'center' } },
+			{ style: { flexDirection: 'row', alignItems: 'center', gap: 8 } },
+			h(ReactNative.Image, { source: asset('WarningIcon'), style: { width: 18, height: 18, tintColor: Tokens.default.colors.TEXT_FEEDBACK_WARNING } }),
+			h(Text, { variant: 'heading-md/semibold', style: { flex: 1 } }, 'Unofficial plugins'),
+		),
+		h(Text, { variant: 'text-sm/medium', color: 'text-muted' }, 'Community plugins can run unverified code. Check the source and use them at your own risk.'),
+		h(Text, { variant: 'text-xs/medium', color: 'text-feedback-warning' }, SUPPORT_NOTICE),
+		h(View, { style: { flexDirection: 'row' } }, h(Button, { text: 'Read more', size: 'sm', variant: 'secondary', onPress: () => inform('Unofficial sources', NOTICE) })),
+	)
+}
+
+type ProfileProps = { id: string; avatar: any; facts: string[]; onGithub: () => void; onProfile: () => void; onCopyId: () => void }
+
+// the picture turns slowly inside a ring, the native driver keeps it off the JS thread
+export function ProfileCard({ id, avatar, facts, onGithub, onProfile, onCopyId }: ProfileProps) {
+	const { Animated, Easing, Pressable, View } = ReactNative
+	const { Button, Card, Text } = Design
+	const turn = React.useRef(new Animated.Value(0)).current
+	const [user, setUser] = React.useState<{ name: string | null; username: string | null }>()
+	React.useEffect(() => {
+		let alive = true
+		discordUser(id).then(found => alive && setUser(found))
+		return () => {
+			alive = false
+		}
+	}, [id])
+	const name = user?.name ?? user?.username ?? 'k1ng_op'
+	React.useEffect(() => {
+		const loop = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true }))
+		loop.start()
+		return () => loop.stop()
+	}, [turn])
+	const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] })
+
+	return h(
+		Pressable,
+		{ onPress: onProfile, accessibilityRole: 'button', accessibilityLabel: `Open ${name}'s profile` },
+		h(
+			Card,
+			{ border: 'strong', style: { padding: 14, gap: 12 } },
 			h(
 				View,
-				{ style: { flex: 1 } },
-				h(Text, { variant: 'heading-md/semibold' }, 'Unofficial Plugins and Repositories'),
+				{ style: { flexDirection: 'row', alignItems: 'center', gap: 14 } },
 				h(
-					Text,
-					{ variant: 'text-sm/medium', color: 'text-muted', style: { marginTop: 4 } },
-					'Plugins installed from unofficial sources may run unverified code in this app without your awareness. Check the source first and use at your own risk.',
+					View,
+					{ style: { width: 84, height: 84, borderRadius: 42, borderWidth: 2, borderColor: Tokens.default.colors.TEXT_BRAND, alignItems: 'center', justifyContent: 'center' } },
+					h(Animated.View, { style: { transform: [{ rotate }] } }, avatar),
+				),
+				h(
+					View,
+					{ style: { flex: 1, gap: 2 } },
+					h(Text, { variant: 'heading-lg/semibold', numberOfLines: 1 }, name),
+					h(Text, { variant: 'text-sm/medium', color: 'text-muted', numberOfLines: 1 }, user?.username && user.username !== name ? `@${user.username} \u00b7 ID ${id}` : `ID ${id}`),
+					...facts.map(fact => h(Text, { key: fact, variant: 'text-sm/medium', color: 'text-muted', numberOfLines: 1 }, fact)),
 				),
 			),
 			h(
 				View,
-				{ style: { marginLeft: 12 } },
-				h(IconButton, {
-					size: 'sm',
-					variant: 'secondary',
-					icon: asset('CircleInformationIcon') ?? asset('InfoIcon'),
-					onPress: () => inform('Unofficial sources', NOTICE),
-				}),
+				{ style: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } },
+				h(Button, { text: 'GitHub', size: 'sm', variant: 'primary', icon: asset('LinkIcon'), onPress: onGithub }),
+				h(Button, { text: 'Profile', size: 'sm', variant: 'secondary', icon: asset('UserIcon') ?? asset('FriendsIcon'), onPress: onProfile }),
+				h(Button, { text: 'Copy ID', size: 'sm', variant: 'secondary', icon: asset('CopyIcon'), onPress: onCopyId }),
 			),
 		),
-		h(View, { style: { alignSelf: 'flex-start', marginTop: 12 } }, h(Button, { text: "Don't show again", size: 'sm', variant: 'secondary', onPress: hide })),
 	)
 }
 
@@ -269,7 +357,7 @@ const BADGE_TONES: Record<string, BadgeTone> = {
 	unsafe: WARNING,
 }
 
-const MAX_BADGES = 6
+const MAX_BADGES = 12
 
 function BadgeShapeIcon({ shape, color }: { shape: BadgeShape; color: string }) {
 	const { Image, View } = ReactNative
@@ -284,6 +372,10 @@ function BadgeShapeIcon({ shape, color }: { shape: BadgeShape; color: string }) 
 	const star = asset('StarIcon')
 	return star ? h(Image, { source: star, style: { ...gap, width: 9, height: 9, tintColor: color } }) : null
 }
+
+// blue marks a new repository, red a new plugin, theme or icon
+export const NEW_REPO_TONE: BadgeTone = { fill: '#1E2250', border: '#5865F2', text: '#C9CDFB', shape: 'circle' }
+export const NEW_ITEM_TONE: BadgeTone = { fill: '#3A1416', border: '#F23F42', text: '#FFB3B5', shape: 'circle' }
 
 export function Badge({ label, tone: given }: { label: string; tone?: BadgeTone }) {
 	const { View } = ReactNative

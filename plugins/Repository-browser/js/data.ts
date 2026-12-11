@@ -4,7 +4,7 @@ import { Stores, withStoreName } from '@valenced/discord/flux'
 import { filters, lookupModule } from '@valenced/modules/finders'
 import { ReactNative } from '@valenced/react'
 import { available, providedIds, refreshAvailable } from './valenced'
-import { ALERT_MODES, AVATAR_TTL, BUILT_IN_REPO, OWNER_REPO, DAY, KINDS, MAX_REQUESTS, RECHECK_AFTER_FOCUS, REMOTE_LIST, asObject, clearProblems, dropProblems, errorMessage, hostOf, indexUrl, isRemote, kindOf, reportError, setHaptics, slash, sleep, UNOFFICIAL_WARNING, warnUnofficial } from './shared'
+import { ALERT_MODES, AVATAR_TTL, BUILT_IN_REPO, OWNER_REPO, KINDS, MAX_REQUESTS, RECHECK_AFTER_FOCUS, REMOTE_LIST, asObject, clearProblems, dropProblems, errorMessage, hostOf, indexUrl, isRemote, kindOf, reportError, setHaptics, slash, sleep, UNOFFICIAL_WARNING, warnUnofficial } from './shared'
 import type { AlertMode, ListedPlugin, Listing, Note, PluginKind, Repo } from './shared'
 
 export type SeenEntry = {
@@ -145,28 +145,6 @@ function kindOfId(repo: Repo, id: string): PluginKind {
 	return plugin ? kindOf(plugin, repo.kinds) : 'plugins'
 }
 
-export function pendingByKind(data: Partial<StoreData> | undefined, catalog: Repo[]) {
-	const seen = asObject(data?.seen)
-	const muted = asObject(data?.muted)
-	const counts: Partial<Record<PluginKind, number>> = {}
-
-	for (const repo of catalog) {
-		const mode = modeOf(data, repo.url)
-		const entry = asObject(seen[repo.url])
-		const off: PluginKind[] = Array.isArray(muted[repo.url]) ? muted[repo.url] : []
-		const add = (id: string) => {
-			const kind = kindOfId(repo, id)
-			if (!off.includes(kind)) counts[kind] = (counts[kind] ?? 0) + 1
-		}
-		const news = asObject(entry.news)
-		if (mode === 'all' || mode === 'news') Object.keys(news).forEach(add)
-		if (mode === 'all' || mode === 'updates') {
-			for (const [id, change] of Object.entries<{ at: number }>(asObject(entry.updates))) if (Date.now() - change.at < DAY && !news[id]) add(id)
-		}
-	}
-	return counts
-}
-
 export function unreadCount(data: Partial<StoreData> | undefined, catalog: Repo[]) {
 	const seen = asObject(data?.seen)
 	const muted = asObject(data?.muted)
@@ -193,7 +171,7 @@ export function newRepoCount(data: Partial<StoreData> | undefined, catalog: Repo
 
 // the epoch goes into image urls so changed pictures don't come from the image cache
 let avatarEpoch = Date.now()
-const discordUsers = new Map<string, { avatar: string | null; name: string | null; epoch: number }>()
+const discordUsers = new Map<string, { avatar: string | null; name: string | null; username: string | null; epoch: number }>()
 
 export function freshAvatarEpoch(force = false) {
 	if (force || Date.now() - avatarEpoch > AVATAR_TTL) avatarEpoch = Date.now()
@@ -217,21 +195,24 @@ export async function discordUser(id: string) {
 
 	let hash: string | null | undefined
 	let name: string | null | undefined
+	let username: string | null | undefined
 	try {
 		const [http] = lookupModule(filters.withProps('HTTP', 'post'))
 		const body = (await http.HTTP.get({ url: `/users/${id}` }))?.body
 		hash = body?.avatar ?? null
 		name = body?.global_name ?? body?.username
+		username = body?.username
 	} catch {
 		// the request failed, the store copy below is the fallback
 		const user = knownUser(id)
-		if (!user?.avatar && !user?.username) return { avatar: null, name: null, epoch: avatarEpoch }
+		if (!user?.avatar && !user?.username) return { avatar: null, name: null, username: null, epoch: avatarEpoch }
 		hash = user.avatar
 		name = user.globalName ?? user.username
+		username = user.username
 	}
 
 	const avatar = hash ? `https://cdn.discordapp.com/avatars/${id}/${hash}.png?size=128` : null
-	const found = { avatar, name: name ?? null, epoch: avatarEpoch }
+	const found = { avatar, name: name ?? null, username: username ?? null, epoch: avatarEpoch }
 	discordUsers.set(id, found)
 	return found
 }

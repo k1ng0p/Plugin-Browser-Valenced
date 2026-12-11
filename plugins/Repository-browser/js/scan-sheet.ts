@@ -163,7 +163,7 @@ function ScanSheet({ scan, again }: { scan: RepoScan; again: () => void }) {
 		summaryCard({
 			verdict: VERDICTS[scan.verdict],
 			alarming: detected > 0,
-			subtitle: `${scanned} of ${plugins} plugins scanned ${ago(scan.at)}. Tap code to copy a finding.`,
+			subtitle: `${scanned} of ${plugins} items scanned ${ago(scan.at)}. Tap code to copy a finding.`,
 			stats: [
 				{ label: 'High', value: high },
 				{ label: 'Medium', value: medium },
@@ -193,7 +193,7 @@ function AllScanSheet({ all, again }: { all: AllScan; again: () => void }) {
 		summaryCard({
 			verdict: VERDICTS[allVerdict(all)],
 			alarming: detected > 0,
-			subtitle: `${all.entries.filter(entry => !entry.scan.error).length} of ${all.entries.length} repositories, ${scanned} of ${plugins} plugins scanned ${ago(all.at)}. Tap code to copy a finding.`,
+			subtitle: `${all.entries.filter(entry => !entry.scan.error).length} of ${all.entries.length} repositories, ${scanned} of ${plugins} items scanned ${ago(all.at)}. Tap code to copy a finding.`,
 			stats: [
 				{ label: 'High', value: high },
 				{ label: 'Medium', value: medium },
@@ -216,7 +216,7 @@ function AllScanSheet({ all, again }: { all: AllScan; again: () => void }) {
 						View,
 						{ style: { flex: 1, marginLeft: 12 } },
 						h(Text, { variant: 'heading-md/semibold', color: 'text-default', numberOfLines: 1 }, scan.name),
-						h(Text, { variant: 'text-xs/medium', color: 'text-feedback-warning' }, `${VERDICTS[scan.verdict]} \u2022 ${own.detected} of ${own.plugins} plugins \u2022 ${own.high} high, ${own.medium} medium`),
+						h(Text, { variant: 'text-xs/medium', color: 'text-feedback-warning' }, `${VERDICTS[scan.verdict]} \u2022 ${own.detected} of ${own.plugins} items \u2022 ${own.high} high, ${own.medium} medium`),
 					),
 				),
 				...flagged(scan).map(plugin => h(View, { key: plugin.id, style: { marginTop: 16 } }, pluginBlock(plugin, true))),
@@ -231,7 +231,7 @@ function AllScanSheet({ all, again }: { all: AllScan; again: () => void }) {
 							key: repo.url,
 							icon: avatar(repo),
 							label: scan.name,
-							subLabel: scan.error ? `Could not be scanned: ${scan.error}` : `${VERDICTS[scan.verdict]} \u2022 ${scan.plugins.length} plugins`,
+							subLabel: scan.error ? `Could not be scanned: ${scan.error}` : `${VERDICTS[scan.verdict]} \u2022 ${scan.plugins.length} items`,
 							labelLineClamp: 1,
 							subLabelLineClamp: 2,
 						}),

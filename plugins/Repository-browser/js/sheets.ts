@@ -10,11 +10,11 @@ import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 import { badgeFor } from './duplicates'
 import { openDuplicatesSheet, relatedOf } from './duplicates-sheet'
 import { scanOnePlugin } from './scan-sheet'
-import { catalog, dependentsOf, dismiss, dismissAll, isLegacy, listings, missingDependencies, openUserProfile, parseAuthor, setAlertDefault, setAlertMode, setKindMuted, clearAlertMode, toggleHidden, togglePinned, useStore } from './data'
+import { catalog, dependentsOf, isLegacy, listings, missingDependencies, openUserProfile, parseAuthor, setAlertDefault, setAlertMode, setKindMuted, clearAlertMode, toggleHidden, togglePinned, useStore } from './data'
 import { addRepo, available, blocked, checkInstall, install, openPluginSettings, pendingReload, readState, setHeld, toggle, uninstall, updatePlugins } from './valenced'
 import type { BulkItem } from './valenced'
 import type { ValencedState } from './valenced'
-import { ALERT_DETAILS, ALERT_MODES, ICON_INDENT, OWNER_ID, tap, SOURCE_URL, ago, asset, hostOf, isBuiltIn, compatibilityWarning, copyToClipboard, fail, formatBytes, h, icon, iconSlot, native, reportError, slash } from './shared'
+import { ALERT_DETAILS, ALERT_MODES, ICON_INDENT, OWNER_ID, tap, SOURCE_URL, asset, hostOf, isBuiltIn, compatibilityWarning, copyToClipboard, fail, formatBytes, h, icon, iconSlot, native, reportError, slash } from './shared'
 import type { AlertMode, ListedPlugin, PluginKind, PluginRef, Repo, RepoListing } from './shared'
 
 const PLUGIN_SHEET = 'plugin-browser-plugin-sheet'
@@ -23,8 +23,7 @@ const REPO_SHEET = 'plugin-browser-repo-picker'
 const CONTRIBUTORS_SHEET = 'plugin-browser-contributors'
 const BULK_SHEET = 'plugin-browser-bulk-install'
 const REPO_INFO_SHEET = 'plugin-browser-repo-info'
-const KINDS_SHEET = 'plugin-browser-repo-kinds'
-const FEED_SHEET = 'plugin-browser-feed'
+const REPO_ALERTS_SHEET = 'plugin-browser-repo-alerts'
 const ABOUT_SHEET = 'plugin-browser-about'
 const ALERT_DEFAULT_SHEET = 'plugin-browser-alert-default'
 const REPO_ACTIONS_SHEET = 'plugin-browser-repo-actions'
@@ -429,10 +428,9 @@ function AlertRadios({ repo, mode, override, fallback }: AlertProps) {
 	)
 }
 
-function RepoInfoSheet({ repo, name, updated, note, kinds, mode, override, fallback, muted }: RepoInfoProps) {
+function RepoInfoSheet({ repo, name, updated, note }: RepoInfoProps) {
 	const { Linking } = ReactNative
-	const { BottomSheet, BottomSheetTitleHeader, Stack, TableRow, TableRowGroup, TableSwitchRow } = Design
-	const [off, setOff] = React.useState(muted)
+	const { BottomSheet, BottomSheetTitleHeader, Stack, TableRow, TableRowGroup } = Design
 	const link = repo.source ?? repo.url
 
 	return h(
@@ -444,60 +442,47 @@ function RepoInfoSheet({ repo, name, updated, note, kinds, mode, override, fallb
 			h(
 				Stack,
 				{ spacing: 16 },
-			h(
-				TableRowGroup,
-				{ title: repo.source ? 'Source' : 'Website', description: [updated, note].filter(Boolean).join('\n') || undefined },
-				h(TableRow, { label: repo.source ? 'Source' : 'Website', subLabel: link, icon: icon(repo.source ? 'PaperIcon' : 'GlobeEarthIcon'), arrow: true, onPress: () => Linking.openURL(link) }),
-			),
-			h(AlertRadios, { repo, mode, override, fallback }),
-			kinds.length > 1
-				? h(
-						TableRowGroup,
-						{ title: 'Notify about' },
-						kinds.map(kind =>
-							h(TableSwitchRow, {
-								key: kind.id,
-								label: kind.label,
-								value: !off.includes(kind.id),
-								onValueChange: (value: boolean) => {
-									setOff(value ? off.filter(item => item !== kind.id) : [...off, kind.id])
-									setKindMuted(repo.url, kind.id, !value)
-								},
-							}),
-						),
-					)
-				: null,
+				h(
+					TableRowGroup,
+					{ title: repo.source ? 'Source' : 'Website', description: [updated, note].filter(Boolean).join('\n') || undefined },
+					h(TableRow, { label: repo.source ? 'Source' : 'Website', subLabel: link, icon: icon(repo.source ? 'PaperIcon' : 'GlobeEarthIcon'), arrow: true, onPress: () => Linking.openURL(link) }),
+				),
 			),
 		),
 	)
 }
 
-type KindsProps = { kinds: { id: PluginKind; title: string; subLabel: string }[]; onSelect: (kind: PluginKind) => void }
-
-function KindsSheet({ kinds, onSelect }: KindsProps) {
-	const { BottomSheet, BottomSheetTitleHeader, TableRow, TableRowGroup } = Design
+function RepoAlertsSheet({ repo, name, kinds, mode, override, fallback, muted }: RepoInfoProps) {
+	const { BottomSheet, BottomSheetTitleHeader, Stack, TableRowGroup, TableSwitchRow } = Design
+	const [off, setOff] = React.useState(muted)
 
 	return h(
 		BottomSheet,
-		{ scrollable: true, header: h(BottomSheetTitleHeader, { title: 'Also in this repository' }) },
+		{ scrollable: true, header: h(BottomSheetTitleHeader, { title: `${name} notifications` }) },
 		h(
 			RefPage,
-			{ empty: 'Nothing else is listed here.' },
+			{ empty: '' },
 			h(
-				TableRowGroup,
-				{},
-				kinds.map(kind =>
-					h(TableRow, {
-						key: kind.id,
-						label: kind.title,
-						subLabel: kind.subLabel,
-						arrow: true,
-						onPress: () => {
-							ActionSheetActionCreators.hideActionSheet(KINDS_SHEET)
-							onSelect(kind.id)
-						},
-					}),
-				),
+				Stack,
+				{ spacing: 16 },
+				h(AlertRadios, { repo, mode, override, fallback }),
+				kinds.length > 1
+					? h(
+							TableRowGroup,
+							{ title: 'Notify about' },
+							kinds.map(kind =>
+								h(TableSwitchRow, {
+									key: kind.id,
+									label: kind.label,
+									value: !off.includes(kind.id),
+									onValueChange: (value: boolean) => {
+										setOff(value ? off.filter(item => item !== kind.id) : [...off, kind.id])
+										setKindMuted(repo.url, kind.id, !value)
+									},
+								}),
+							),
+						)
+					: null,
 			),
 		),
 	)
@@ -505,105 +490,6 @@ function KindsSheet({ kinds, onSelect }: KindsProps) {
 
 export type FeedItem = { repo: Repo; plugin: ListedPlugin; at: number; from?: string; to?: string }
 export type UpdateItem = { repo: Repo; plugin: ListedPlugin; from: string; to: string }
-type FeedProps = {
-	newsTitle: string
-	load: (type: 'news' | 'updates') => FeedItem[]
-	updates: () => UpdateItem[]
-	repoName: (repo: Repo) => string
-	onOpen: (repo: Repo) => void
-	onUpdate: (ids: string[]) => Promise<void>
-	onOpenPlugin: (repo: Repo, plugin: ListedPlugin) => void
-}
-
-function FeedSheet({ newsTitle, load, updates, repoName, onOpen, onUpdate, onOpenPlugin }: FeedProps) {
-	const { View } = ReactNative
-	const { BottomSheet, BottomSheetTitleHeader, Button, Stack, TableRow, TableRowGroup, Text } = Design
-	const [busy, setBusy] = React.useState(false)
-	// clearing a section changes the store, which redraws the sheet
-	useStore()
-
-	const block = (key: string, title: string, action: any, rows: any[]) =>
-		h(
-			View,
-			{ key },
-			h(
-				View,
-				{ style: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 } },
-				h(Text, { variant: 'text-md/medium', color: 'text-muted' }, title),
-				action,
-			),
-			h(TableRowGroup, null, rows),
-		)
-
-	const feed = (type: 'news' | 'updates', title: string) => {
-		const items = load(type)
-		if (!items.length) return null
-		return block(
-			type,
-			title,
-			h(Button, { text: 'Clear', size: 'sm', variant: 'tertiary', onPress: () => dismissAll(type) }),
-			items.map(item =>
-				h(TableRow, {
-					key: `${type}:${item.repo.url}#${item.plugin.id}`,
-					icon: icon(item.plugin.icon, 'PuzzlePieceIcon'),
-					label: item.plugin.name,
-					subLabel: `${type === 'news' ? 'New in' : 'Updated in'} ${repoName(item.repo)}\n${type === 'updates' ? `${item.from} to ${item.to}\n` : ''}${ago(item.at)}`,
-					subLabelLineClamp: 3,
-					arrow: true,
-					onPress: () => {
-						dismiss(type, item.repo.url, item.plugin.id)
-						ActionSheetActionCreators.hideActionSheet(FEED_SHEET)
-						onOpen(item.repo)
-					},
-				}),
-			),
-		)
-	}
-
-	const waiting = updates()
-	const available = waiting.length
-		? block(
-				'available',
-				'Updates available',
-				h(Button, {
-					text: 'Update all',
-					size: 'sm',
-					variant: 'primary',
-					loading: busy,
-					disabled: busy,
-					onPress: async () => {
-						setBusy(true)
-						try {
-							await onUpdate(waiting.map(item => item.plugin.id))
-						} finally {
-							setBusy(false)
-						}
-					},
-				}),
-				waiting.map(item =>
-					h(TableRow, {
-						key: `update:${item.plugin.id}`,
-						icon: icon(item.plugin.icon, 'PuzzlePieceIcon'),
-						label: item.plugin.name,
-						subLabel: `${item.from} to ${item.to}\nfrom ${repoName(item.repo)}`,
-						subLabelLineClamp: 2,
-						arrow: true,
-						onPress: () => {
-							ActionSheetActionCreators.hideActionSheet(FEED_SHEET)
-							onOpenPlugin(item.repo, item.plugin)
-						},
-					}),
-				),
-			)
-		: null
-
-	return h(
-		BottomSheet,
-		{ scrollable: true, header: h(BottomSheetTitleHeader, { title: "What's new" }) },
-		h(RefPage, { empty: 'Nothing new right now.' }, h(Stack, { spacing: 16 }, available, feed('news', newsTitle), feed('updates', 'Recently updated'))),
-	)
-}
-
 type AboutProps = { name: string; avatar: ReturnType<typeof h>; overview: () => { stats: { label: string; value: number }[]; loading: number } }
 
 function AboutSheet({ name, avatar, overview }: AboutProps) {
@@ -687,10 +573,6 @@ function AboutSheet({ name, avatar, overview }: AboutProps) {
 }
 
 export const openAboutSheet = (props: AboutProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: AboutSheet }), ABOUT_SHEET, props)
-
-export const openFeedSheet = (props: FeedProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: FeedSheet }), FEED_SHEET, props)
-
-export const openKindsSheet = (props: KindsProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: KindsSheet }), KINDS_SHEET, props)
 
 function AlertDefaultSheet({ mode }: { mode: AlertMode }) {
 	const { BottomSheet, BottomSheetTitleHeader, Stack, TableRadioGroup } = Design
@@ -791,6 +673,8 @@ export const openRepoActionsSheet = (props: RepoActionsProps) => ActionSheetActi
 export const openHiddenSheet = () => ActionSheetActionCreators.openLazy(Promise.resolve({ default: HiddenSheet }), HIDDEN_SHEET, {})
 
 export const openRepoInfoSheet = (props: RepoInfoProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RepoInfoSheet }), REPO_INFO_SHEET, props)
+
+export const openRepoAlertsSheet = (props: RepoInfoProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RepoAlertsSheet }), REPO_ALERTS_SHEET, props)
 
 const openRefPicker = (props: RefPickerProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RefPickerSheet }), PICKER_SHEET, props, 'stack')
 const openRepoPicker = (props: RepoPickerProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RepoPickerSheet }), REPO_SHEET, props, 'stack')

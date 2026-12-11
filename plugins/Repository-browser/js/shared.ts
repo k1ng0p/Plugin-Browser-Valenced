@@ -111,6 +111,7 @@ export const COMMUNITY_REPO = 'https://community.valenced.app/index.json'
 export const BUILT_IN_REPO: Repo = { url: slash(COMMUNITY_REPO), source: 'https://github.com/Valenced/valenced-community-plugins', badges: ['Built in Repo'], builtIn: true }
 export const SELF_ID = 'k1ngop.repository-browser'
 export const OWNER_ID = '641266820187160576'
+export const OWNER_GITHUB = 'https://github.com/k1ng0p'
 // the author's own repository is always first
 export const OWNER_REPO: Repo = {
 	url: slash('https://k1ng0p.github.io/Valenced-Plugins-by-k1ng0p/'),
@@ -203,6 +204,8 @@ let discordVersion = ''
 export const setSelfVersion = (version: string) => {
 	selfVersion = version
 }
+
+export const getSelfVersion = () => selfVersion
 
 export const setDiscordVersion = (version?: string) => {
 	if (version) discordVersion = version
