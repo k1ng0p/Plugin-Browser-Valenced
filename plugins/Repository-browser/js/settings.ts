@@ -83,7 +83,15 @@ function useBrowser() {
 	const [scan, setScan] = React.useState<{ url: string; done: number; total: number } | null>(null)
 	const stopScan = React.useRef<AbortController | null>(null)
 	const [epoch, setEpoch] = React.useState(() => freshAvatarEpoch())
-	const [, rerender] = React.useReducer((n: number) => n + 1, 0)
+	const [, redraw] = React.useReducer((n: number) => n + 1, 0)
+	const redrawTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+	// every repository that finishes loading asks for a redraw, so those asks are merged into one
+	const rerender = () => {
+		redrawTimer.current ??= setTimeout(() => {
+			redrawTimer.current = undefined
+			redraw()
+		}, 100)
+	}
 
 	const syncState = () =>
 		readState()
@@ -175,6 +183,7 @@ function useBrowser() {
 			})
 		return () => {
 			mounted = false
+			clearTimeout(redrawTimer.current)
 		}
 	}, [])
 
@@ -594,7 +603,7 @@ function useBrowser() {
 	// Valenced plans each plugin of the open repository, so a card can say what can't be installed before anyone taps it
 	React.useEffect(() => {
 		if (!current || !state || !addedRepo(current.url)?.enabled) {
-			setChecks({})
+			setChecks(previous => (Object.keys(previous).length ? {} : previous))
 			return
 		}
 		let cancelled = false
@@ -1330,11 +1339,14 @@ function InstalledPage(b: Ctx) {
 	const ids = [...(b.state?.installed.keys() ?? [])]
 	const found: Hit[] = []
 	const unlisted: string[] = []
+	// the first listed repository wins, unless the one an update comes from lists it too
+	const firstListed = new Map<string, Hit>()
+	for (const repo of catalog) for (const plugin of listings.get(repo.url)?.plugins ?? []) if (!firstListed.has(plugin.id)) firstListed.set(plugin.id, { repo, plugin })
 	for (const id of ids) {
 		const preferred = catalog.find(repo => repo.url === available.get(id)?.repo)
-		const repo = [preferred, ...catalog].find(item => item && listings.get(item.url)?.plugins.some(plugin => plugin.id === id))
-		const plugin = repo && listings.get(repo.url)?.plugins.find(listed => listed.id === id)
-		if (repo && plugin) found.push({ repo, plugin })
+		const plugin = preferred && listings.get(preferred.url)?.plugins.find(listed => listed.id === id)
+		const hit = preferred && plugin ? { repo: preferred, plugin } : firstListed.get(id)
+		if (hit) found.push(hit)
 		else unlisted.push(id)
 	}
 	const shown = found.filter(hit => b.pluginMatches(hit.plugin)).sort((x, y) => x.plugin.name.localeCompare(y.plugin.name))
@@ -1441,18 +1453,21 @@ export function Browser() {
 	// the tab pager stays mounted under the other sections so each list keeps its scroll position, and while it is hidden the last built pages are reused
 	const builtPages = React.useRef<Record<string, ReturnType<typeof h>>>({})
 
-	// only the open tab is built at first, its neighbours follow once the switch has finished so swapping tabs stays quick
+	// only the open tab is built when the tabs come into view, the others follow once that has finished and then stay, so swapping tabs doesn't build them again
 	const [warm, setWarm] = React.useState(false)
 	React.useEffect(() => {
-		setWarm(false)
-		if (!tabbed) return
+		if (!tabbed) {
+			setWarm(false)
+			return
+		}
 		const task = ReactNative.InteractionManager.runAfterInteractions(() => setWarm(true))
 		return () => task.cancel()
-	}, [active, tabbed])
+	}, [tabbed])
 
+	const news = KINDS.map(({ id }) => feedCount(b, 'news', [{ id }]))
 	const items = KINDS.map(({ id, label }, index) => {
-		const kindNews = feedCount(b, 'news', [{ id }])
-		const near = index === active || (warm && Math.abs(index - active) <= 1)
+		const kindNews = news[index]
+		const near = index === active || warm
 		if (near && tabbed) builtPages.current[id] = h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, MainPage(b, id)))
 		return { id, label: kindNews ? `${label} \u2022 ${kindNews}` : label, page: near ? (builtPages.current[id] ?? null) : null }
 	})
@@ -1480,7 +1495,7 @@ export function Browser() {
 
 	// each tab flags what needs a look
 	const updates = updateCount(b)
-	const fresh = feedCount(b, 'news') + freshRepos(b).length
+	const fresh = news.reduce((sum, count) => sum + count, 0) + freshRepos(b).length
 	const updated = updates + feedCount(b, 'updates')
 	const reloads = reloadNeeded(b).length
 	const tabBadges: Partial<Record<Section, TabBadge>> = {

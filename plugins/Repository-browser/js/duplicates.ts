@@ -61,7 +61,6 @@ export function onlyHere(here: string, there: string, limit = 5) {
 }
 
 // facts from the two listings, they say what differs and do not rank the copies
-// facts from the two listings, they say what differs and do not rank the copies
 // they only mean something for copies of the same plugin, a look-alike is a different plugin
 export function differences(mine: ListedPlugin, theirs: ListedPlugin, sameOne = true) {
 	if (!sameOne) return []
@@ -148,11 +147,12 @@ const MIN_SCORE = 0.3
 export function similarTo(subject: Copy, index: Index, skip: Copy[], limit = 3, pool = index.all) {
 	const mine = index.vectors.get(subject.plugin)
 	if (!mine?.norm) return []
+	const mineTerms = [...mine.terms]
 	return pool
 		.filter(copy => copy.repoUrl !== subject.repoUrl && !skip.includes(copy))
 		.map(copy => {
 			const theirs = index.vectors.get(copy.plugin)
-			const shared = theirs ? [...mine.terms].filter(term => theirs.terms.has(term)) : []
+			const shared = theirs ? mineTerms.filter(term => theirs.terms.has(term)) : []
 			const dot = shared.reduce((sum, term) => sum + (index.weight.get(term) ?? 0) ** 2, 0)
 			return { copy, shared, score: theirs?.norm ? dot / (mine.norm * theirs.norm) : 0 }
 		})

@@ -32,6 +32,7 @@ const WHY: Record<string, string> = {
 	'Size differs from index': 'The file is not the size the repository says. It may have been replaced after publishing.',
 	'Manifest id mismatch': 'The plugin says it is a different plugin than the one the index lists.',
 	'No manifest.json': 'The archive has no manifest, so Valenced could not install it.',
+	'Unreadable manifest.json': 'The manifest is not valid JSON, so Valenced could not install it, and a broken file can also be used to hide a plugin from a scan.',
 	'Id mimics a Valenced plugin': "Its id looks like one of Valenced's own plugins, which could trick you.",
 }
 

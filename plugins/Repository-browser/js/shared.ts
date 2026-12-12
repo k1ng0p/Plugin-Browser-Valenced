@@ -137,7 +137,7 @@ export const BUILT_IN_NOTE = 'This repository comes built in with Valenced. It i
 export const isBuiltIn = (url: string) => slash(url) === BUILT_IN_REPO.url
 
 export const sleep = (ms: number) => new Promise(done => setTimeout(done, ms))
-export const isRemote = (value?: string): value is string => !!value && /^https:/.test(value)
+export const isRemote = (value?: string | null): value is string => !!value && /^https:/.test(value)
 export const errorMessage = (e: unknown): string => (e as { message?: string } | null)?.message ?? String(e)
 export const hostOf = (url: string) => url.match(/^https:\/\/([^/]+)/)?.[1] ?? url
 export const asObject = (value: any): Record<string, any> => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})

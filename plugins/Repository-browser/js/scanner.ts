@@ -114,8 +114,14 @@ export function scanArchive(bytes: Uint8Array, expected: { id: string; size?: nu
 	}
 
 	if (files['manifest.json']) {
-		const manifestId = (JSON.parse(strFromU8(files['manifest.json'])) as { id?: unknown }).id
-		if (manifestId !== expected.id) findings.push({ severity: 'medium', reason: 'Manifest id mismatch', evidence: String(manifestId) })
+		let manifestId: unknown
+		try {
+			manifestId = (JSON.parse(strFromU8(files['manifest.json'])) as { id?: unknown }).id
+		} catch {
+			// the scripts are still scanned below
+			findings.push({ severity: 'medium', reason: 'Unreadable manifest.json' })
+		}
+		if (manifestId !== undefined && manifestId !== expected.id) findings.push({ severity: 'medium', reason: 'Manifest id mismatch', evidence: String(manifestId) })
 	} else {
 		findings.push({ severity: 'medium', reason: 'No manifest.json' })
 	}
