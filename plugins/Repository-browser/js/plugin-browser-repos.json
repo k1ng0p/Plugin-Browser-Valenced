@@ -1,6 +1,12 @@
 {
   "repos": [
     {
+      "url": "https://thororen1234.github.io/valenced-community-plugins/index.json",
+      "source": "https://github.com/thororen1234/valenced-community-plugins",
+      "discord": "848339671629299742",
+      "badges": ["official", "Trusted", "Developer"]
+    },
+    {
       "url": "https://kmmiio99o.github.io/valenced-plugins/",
       "source": "https://github.com/kmmiio99o/valenced-plugins",
       "discord": "879393496627306587",
