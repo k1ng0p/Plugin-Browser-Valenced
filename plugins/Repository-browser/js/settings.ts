@@ -8,7 +8,7 @@ import type { NewItem } from './whats-new-sheet'
 import { BottomBar, Badge, NEW_ITEM_TONE, NEW_REPO_TONE, NoteBanner, Notice, OverviewGrid, PluginCard, ProfileCard, RepoAvatar, RepoBadges, TipNote } from './components'
 import type { Section, TabBadge } from './components'
 import { allVerdict, lastAllScan, lastScan, scanAllRepositories, scanRepository, VERDICTS } from './scan'
-import { duplicateBadge } from './duplicates-sheet'
+import { duplicateBadge, onBadgesReady } from './duplicates-sheet'
 import { openOverlapSheet } from './overlaps'
 import { openAllScanSheet, openScanSheet } from './scan-sheet'
 import { openAlertDefaultSheet, openHiddenSheet, openRepoActionsSheet, openBulkInstallSheet, openAboutSheet, openRepoAlertsSheet, openRepoInfoSheet, openBulkUninstallSheet, openPluginSheet } from './sheets'
@@ -90,8 +90,12 @@ function useBrowser() {
 		redrawTimer.current ??= setTimeout(() => {
 			redrawTimer.current = undefined
 			redraw()
-		}, 100)
+		}, booting ? 400 : 100)
 	}
+	React.useEffect(() => {
+		onBadgesReady(rerender)
+		return () => onBadgesReady()
+	}, [])
 
 	const syncState = () =>
 		readState()
@@ -892,10 +896,7 @@ function repoRow(b: Ctx, repo: Repo, tab?: PluginKind, edge?: { start: boolean; 
 		{
 			key: repo.url,
 			delayLongPress: 350,
-			onPress: () => {
-				dismissRepo(repo.url)
-				b.showRepo(repo)
-			},
+			onPress: () => b.showRepo(repo),
 			onLongPress: () => {
 				tap()
 				b.openRepoActions(repo)
@@ -1455,7 +1456,8 @@ export function Browser() {
 	const items = KINDS.map(({ id, label }, index) => {
 		const kindNews = feed.news[id].length
 		const near = index === active || warm
-		if (near && tabbed) builtPages.current[id] = h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, MainPage(b, id)))
+		// only the open tab is rebuilt on every render, the others keep what they were built with until they are opened
+		if (near && tabbed && (index === active || !builtPages.current[id])) builtPages.current[id] = h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, MainPage(b, id)))
 		return { id, label: kindNews ? `${label} \u2022 ${kindNews}` : label, page: near ? (builtPages.current[id] ?? null) : null }
 	})
 

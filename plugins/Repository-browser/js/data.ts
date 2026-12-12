@@ -316,7 +316,15 @@ export const toggleHidden = (url: string) =>
 		arrangeCatalog({ pinned: data.pinned, hidden })
 		return { hidden }
 	})
-export const listings = new Map<string, Listing>()
+// every write bumps the version, so what is worked out from the listings can tell when it is out of date
+class Listings extends Map<string, Listing> {
+	version = 0
+	set(url: string, listing: Listing) {
+		this.version++
+		return super.set(url, listing)
+	}
+}
+export const listings = new Listings()
 
 const pending = new Map<string, Promise<void>>()
 const waiting: (() => void)[] = []

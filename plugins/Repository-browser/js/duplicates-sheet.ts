@@ -17,9 +17,11 @@ const repoName = (url: string) => listings.get(url)?.name ?? hostOf(url)
 
 let known: { key: string; index: Index; related: Map<string, { same: Copy[]; similar: Copy[] }> } | null = null
 
+const listKey = () => `${listings.version}:${catalog.length}`
+
 // every plugin of the repositories on the list, rebuilt only when a listing changes
 function everything() {
-	const key = catalog.map(repo => `${repo.url}:${listings.get(repo.url)?.at ?? 0}:${listings.get(repo.url)?.plugins.length ?? 0}`).join('|')
+	const key = listKey()
 	if (known?.key !== key) known = { key, related: new Map(), index: buildIndex(catalog.flatMap(repo => (listings.get(repo.url)?.plugins ?? []).map(plugin => ({ repoUrl: repo.url, plugin })))) }
 	return known
 }
@@ -39,9 +41,42 @@ export function relatedOf(repoUrl: string, plugin: ListedPlugin) {
 	return found
 }
 
-// what a plugin card shows when it is on other repositories or has a look-alike
+const pending = new Map<string, { repo: Repo; plugin: ListedPlugin }>()
+let drain: ReturnType<typeof setTimeout> | undefined
+let announce: (() => void) | undefined
+
+// the screen that wants to be told when badges are ready, it drops them again when it closes
+export function onBadgesReady(callback?: () => void) {
+	announce = callback
+	if (callback) return
+	pending.clear()
+	clearTimeout(drain)
+	drain = undefined
+}
+
+// looking for copies and look-alikes searches every listed plugin, so it runs one card at a time after the cards are drawn
+function drainBadges() {
+	drain = undefined
+	const key = pending.keys().next().value
+	const item = key && pending.get(key)
+	if (item) {
+		pending.delete(key)
+		relatedOf(item.repo.url, item.plugin)
+	}
+	if (pending.size) drain = setTimeout(drainBadges, 0)
+	else announce?.()
+}
+
+// what a plugin card shows when it is on other repositories or has a look-alike, nothing until it has been worked out
 export function duplicateBadge(repo: Repo, plugin: ListedPlugin) {
-	const { same, similar } = relatedOf(repo.url, plugin)
+	const found = known?.key === listKey() ? known.related.get(`${repo.url}#${plugin.id}`) : undefined
+	if (!found) {
+		pending.set(`${repo.url}#${plugin.id}`, { repo, plugin })
+		// listings that are still arriving would rebuild the index again and again
+		if (!drain && catalog.every(item => listings.has(item.url))) drain = setTimeout(drainBadges, 0)
+		return undefined
+	}
+	const { same, similar } = found
 	const onPress = () => openDuplicatesSheet({ repo, plugin })
 	if (same.length) return { ...badgeFor(plugin, same, repoName), onPress }
 	return similar.length ? { label: `Similar: ${similar[0].plugin.name.slice(0, 22)}`, kind: 'similar' as const, onPress } : undefined
