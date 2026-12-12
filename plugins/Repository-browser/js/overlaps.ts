@@ -15,7 +15,7 @@ const OVERLAP_SHEET = 'plugin-browser-overlaps'
 
 const asListed = (item: InstalledPlugin): ListedPlugin => ({ id: item.id, name: item.name, description: item.description, author: item.author, contributors: item.contributors, version: item.version })
 
-const listingOf = (url: string) => [...listings].find(([key]) => slash(key) === slash(url))?.[1]
+const listingOf = (url: string) => listings.get(slash(url))
 
 const repoName = (url: string) => listingOf(url)?.name ?? hostOf(url)
 

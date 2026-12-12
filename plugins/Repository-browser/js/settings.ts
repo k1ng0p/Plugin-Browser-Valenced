@@ -113,12 +113,14 @@ function useBrowser() {
 		syncState()
 	}
 
+	const check = (only?: string[]) => checkUpdates(only, rerender).catch(error => reportError(error, 'check for updates'))
+
 	const refreshAll = async () => {
 		if (refreshing) return
 		setRefreshing(true)
 		setEpoch(freshAvatarEpoch(true))
 		try {
-			await checkUpdates(undefined, rerender)
+			await check()
 			await syncState()
 			await save({ ack: Date.now() })
 		} finally {
@@ -131,7 +133,7 @@ function useBrowser() {
 		setReloadingRepo(true)
 		setEpoch(freshAvatarEpoch(true))
 		try {
-			await checkUpdates([current.url], rerender)
+			await check([current.url])
 			await syncState()
 		} finally {
 			setReloadingRepo(false)
@@ -146,7 +148,7 @@ function useBrowser() {
 	const retry = async (repo: Repo) => {
 		setRetrying(repo.url)
 		try {
-			await checkUpdates([repo.url], rerender)
+			await check([repo.url])
 		} finally {
 			setRetrying('')
 		}
@@ -174,15 +176,19 @@ function useBrowser() {
 		save({ ack: Date.now() })
 		syncState()
 		showFirstRunWarning().catch(error => reportError(error, 'show the first-run warning'))
-		checkUpdates(undefined, () => mounted && rerender())
-			.catch(error => reportError(error, 'check for updates'))
-			.then(() => {
-				if (!mounted) return
-				save({ ack: Date.now() })
-				setBooting(false)
-			})
+		// the first frame is drawn before the repositories are fetched
+		const task = ReactNative.InteractionManager.runAfterInteractions(() => {
+			checkUpdates(undefined, () => mounted && rerender())
+				.catch(error => reportError(error, 'check for updates'))
+				.then(() => {
+					if (!mounted) return
+					save({ ack: Date.now() })
+					setBooting(false)
+				})
+		})
 		return () => {
 			mounted = false
+			task.cancel()
 			clearTimeout(redrawTimer.current)
 		}
 	}, [])
@@ -819,32 +825,6 @@ function feedItems(b: Ctx, tab: PluginKind, type: 'news' | 'updates'): FeedItem[
 		.sort((a, c) => c.at - a.at)
 }
 
-function feedRow(b: Ctx, tab: PluginKind) {
-	const { TableRow, TableRowGroup } = Design
-	const waiting = updateItems(b, tab).length
-	const added = feedItems(b, tab, 'news').length
-	const updated = feedItems(b, tab, 'updates').length
-	if (!waiting && !added && !updated) return null
-
-	// what the notification settings add to this row, a single setting is named, mixed ones are called custom
-	const modes = new Set(catalog.map(repo => modeOf(readStore(), repo.url)))
-	const setting = modes.size === 1 ? ALERT_MODES[[...modes][0]] : 'Custom per repository'
-	const newsTitle = `New ${kindInfoOf(tab).plural}`
-	const recent = added && updated ? 'New and recently updated' : added ? newsTitle : 'Recently updated'
-	return h(
-		TableRowGroup,
-		{ key: 'feed' },
-		h(TableRow, {
-			label: waiting && (added || updated) ? "Updates and what's new" : waiting ? 'Updates available' : recent,
-			subLabel: [[waiting ? `${waiting} to update` : '', added ? `${added} new` : '', updated ? `${updated} updated` : ''].filter(Boolean).join(' \u2022 '), added || updated ? `Notifications: ${setting}` : ''].filter(Boolean).join('\n'),
-			subLabelLineClamp: 2,
-			icon: icon(waiting ? 'DownloadIcon' : 'BellIcon'),
-			arrow: true,
-			onPress: () => b.setSection('updates'),
-		}),
-	)
-}
-
 function updateItems(b: Ctx, tab: PluginKind): UpdateItem[] {
 	return [...available.values()].flatMap(info => {
 		const repo = catalog.find(item => item.url === info.repo)
@@ -955,7 +935,15 @@ const isFresh = (b: Ctx, repo: Repo) => Date.now() - (b.newRepos[repo.url] ?? 0)
 const freshRepos = (b: Ctx) => catalog.filter(repo => isFresh(b, repo))
 
 // new or recently updated plugins that repositories announced and the user hasn't dismissed
-const feedCount = (b: Ctx, type: 'news' | 'updates', kinds: { id: PluginKind }[] = KINDS) => kinds.reduce((sum, item) => sum + feedItems(b, item.id, type).length, 0)
+const feedCount = (feed: Feed, type: 'news' | 'updates') => KINDS.reduce((sum, item) => sum + feed[type][item.id].length, 0)
+
+type Feed = Record<'news' | 'updates', Record<PluginKind, FeedItem[]>>
+
+// every kind's new and updated items, worked out once per render and shared by the pages
+const feedByKind = (b: Ctx) => {
+	const of = (type: 'news' | 'updates') => Object.fromEntries(KINDS.map(item => [item.id, feedItems(b, item.id, type)]))
+	return { news: of('news'), updates: of('updates') } as Feed
+}
 
 // installed plugins with a newer version listed that aren't waiting on a reload
 const updateCount = (b: Ctx) => [...available.keys()].filter(id => b.state?.installed.has(id) && !pendingReload.has(id)).length
@@ -1018,7 +1006,6 @@ function MainPage(b: Ctx, tab: PluginKind) {
 
 	return [
 		b.sortNote(repos.map(b.repoRank)),
-		feedRow(b, tab),
 		catalog.length ? null : emptyList(b),
 		catalog.length && !repos.length ? h(Text, { key: 'nokind', variant: 'text-md/medium', color: 'text-muted' }, `No ${kindInfoOf(tab).plural} in the listed repositories yet.`) : null,
 		...visibleSections.map(section => h(TableRowGroup, { key: section.key, title: section.title }, section.list.map((repo, index) => repoRow(b, repo, tab, { start: index === 0, end: index === section.list.length - 1 })))),
@@ -1244,9 +1231,9 @@ function SettingsPage(b: Ctx) {
 }
 
 // one row that opens the What's new sheet, it is left out when nothing is new
-function newRow(b: Ctx) {
+function newRow(b: Ctx, feed: Feed) {
 	const { TableRow, TableRowGroup } = Design
-	const { repos, items } = newThings(b)
+	const { repos, items } = newThings(b, feed)
 	if (!repos.length && !items.length) return null
 
 	const badges = h(
@@ -1283,7 +1270,7 @@ function newRow(b: Ctx) {
 	)
 }
 
-function HomePage(b: Ctx) {
+function HomePage(b: Ctx, feed: Feed) {
 	const { TableRow, TableRowGroup } = Design
 	const installed = b.state?.installed.size ?? 0
 	const updates = updateCount(b)
@@ -1316,7 +1303,7 @@ function HomePage(b: Ctx) {
 		h(Notice, { key: 'notice' }),
 		b.note ? h(NoteBanner, { key: 'note', note: b.note }) : null,
 		h(OverviewGrid, { key: 'overview', tiles, loading: catalog.filter(repo => !listings.get(repo.url)).length }),
-		newRow(b),
+		newRow(b, feed),
 		h(
 			TableRowGroup,
 			{ key: 'tools', title: 'Tools' },
@@ -1373,9 +1360,9 @@ function InstalledPage(b: Ctx) {
 }
 
 // plugins that were updated lately, newest first, cleared with the button
-function updatedGroup(b: Ctx) {
+function updatedGroup(b: Ctx, feed: Feed) {
 	const { Button, TableRow, TableRowGroup, Text } = Design
-	const list = KINDS.flatMap(item => feedItems(b, item.id, 'updates')).sort((x, y) => y.at - x.at)
+	const list = KINDS.flatMap(item => feed.updates[item.id]).sort((x, y) => y.at - x.at)
 	if (!list.length) return null
 
 	return h(
@@ -1409,14 +1396,14 @@ function updatedGroup(b: Ctx) {
 }
 
 // what the What's new sheet lists, new repositories are kept for a day like recently added ones
-function newThings(b: Ctx) {
+function newThings(b: Ctx, feed: Feed) {
 	const items: NewItem[] = KINDS.flatMap(item =>
-		feedItems(b, item.id, 'news').map(entry => ({ repo: entry.repo, plugin: entry.plugin, repoName: b.repoName(entry.repo), kind: item.label.slice(0, -1).toLowerCase(), at: entry.at })),
+		feed.news[item.id].map(entry => ({ repo: entry.repo, plugin: entry.plugin, repoName: b.repoName(entry.repo), kind: item.label.slice(0, -1).toLowerCase(), at: entry.at })),
 	).sort((x, y) => y.at - x.at)
 	return { repos: freshRepos(b).map(repo => ({ repo, name: b.repoName(repo) })), items }
 }
 
-function UpdatesPage(b: Ctx) {
+function UpdatesPage(b: Ctx, feed: Feed) {
 	const { Button, Stack, Text } = Design
 	const items = KINDS.flatMap(item => updateItems(b, item.id))
 
@@ -1435,7 +1422,7 @@ function UpdatesPage(b: Ctx) {
 					h(Text, { variant: 'text-md/medium', color: 'text-muted' }, 'Everything you installed is up to date.'),
 					h(Button, { text: 'Check again', variant: 'secondary', icon: asset('RetryIcon'), loading: b.refreshing, disabled: b.refreshing, onPress: b.refreshAll }),
 				),
-		updatedGroup(b),
+		updatedGroup(b, feed),
 	]
 }
 
@@ -1443,6 +1430,7 @@ export function Browser() {
 	const { ScrollView, View } = ReactNative
 	const { SegmentedControl, SegmentedControlPages, Stack, useSegmentedControlState } = Design
 	const b = useBrowser()
+	const feed = feedByKind(b)
 	const contentStyle = { padding: 16 }
 	const [pageSize, setPageSize] = React.useState({ width: 0, height: 0 })
 	const active = Math.max(0, KINDS.findIndex(item => item.id === b.kind))
@@ -1464,9 +1452,8 @@ export function Browser() {
 		return () => task.cancel()
 	}, [tabbed])
 
-	const news = KINDS.map(({ id }) => feedCount(b, 'news', [{ id }]))
 	const items = KINDS.map(({ id, label }, index) => {
-		const kindNews = news[index]
+		const kindNews = feed.news[id].length
 		const near = index === active || warm
 		if (near && tabbed) builtPages.current[id] = h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, MainPage(b, id)))
 		return { id, label: kindNews ? `${label} \u2022 ${kindNews}` : label, page: near ? (builtPages.current[id] ?? null) : null }
@@ -1486,17 +1473,20 @@ export function Browser() {
 	const scroll = (content: unknown) => h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, content))
 	const searchable = browsing || b.section === 'installed'
 	const body = {
-		home: () => scroll(HomePage(b)),
+		home: () => scroll(HomePage(b, feed)),
 		browse: () => (tabbed ? null : scroll(b.current ? RepoPage(b, b.current) : SearchPage(b))),
-		installed: () => scroll(InstalledPage(b)),
-		updates: () => scroll(UpdatesPage(b)),
 		settings: () => scroll(SettingsPage(b)),
-	}[b.section]()
+	}[b.section as 'home' | 'browse' | 'settings']?.()
+
+	// the long lists are built once, then only hidden, so coming back to them is a switch and not a rebuild
+	const kept = React.useRef<Partial<Record<'installed' | 'updates', unknown>>>({})
+	if (b.section === 'installed') kept.current.installed = scroll(InstalledPage(b))
+	if (b.section === 'updates') kept.current.updates = scroll(UpdatesPage(b, feed))
 
 	// each tab flags what needs a look
 	const updates = updateCount(b)
-	const fresh = news.reduce((sum, count) => sum + count, 0) + freshRepos(b).length
-	const updated = updates + feedCount(b, 'updates')
+	const fresh = feedCount(feed, 'news') + freshRepos(b).length
+	const updated = updates + feedCount(feed, 'updates')
 	const reloads = reloadNeeded(b).length
 	const tabBadges: Partial<Record<Section, TabBadge>> = {
 		browse: fresh ? { count: fresh, tone: 'info' } : undefined,
@@ -1524,6 +1514,7 @@ export function Browser() {
 			},
 			h(SegmentedControlPages, { state: tabs }),
 		),
+		...(['installed', 'updates'] as const).map(id => (kept.current[id] ? h(View, { key: id, style: b.section === id ? { flex: 1 } : { display: 'none' } }, kept.current[id]) : null)),
 		SelectionBar(b),
 		b.selecting ? null : h(BottomBar, { section: b.section, badges: tabBadges, onSelect: b.setSection }),
 	)

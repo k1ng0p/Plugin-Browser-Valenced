@@ -4,19 +4,19 @@
       "url": "https://thororen1234.github.io/valenced-community-plugins/index.json",
       "source": "https://github.com/thororen1234/valenced-community-plugins",
       "discord": "848339671629299742",
-      "badges": ["official", "Trusted", "Developer"]
+      "badges": ["valenced team", "Trusted", "Developer"]
     },
     {
       "url": "https://kmmiio99o.github.io/valenced-plugins/",
       "source": "https://github.com/kmmiio99o/valenced-plugins",
       "discord": "879393496627306587",
-      "badges": ["official", "Trusted", "Developer", "Popular"]
+      "badges": ["valenced team", "Trusted", "Developer", "Popular"]
     },
     {
       "url": "https://valenced.tralwdwd.dev/",
       "source": "https://github.com/tralwdwd/valenced-plugins",
       "discord": "1278723517436788897",
-      "badges": ["official", "Trusted", "Developer", "Utility"]
+      "badges": ["valenced team", "Trusted", "Developer", "Utility"]
     },
     {
       "url": "https://plugins.benjiisworld.com/",
@@ -62,7 +62,7 @@
     },
     {
       "url": "https://loki-vtx.github.io/Valnced-Plugins/",
-      "source": "not available The dev will provide it soon",
+      "source": "https://github.com/Loki-vtx/Valnced-Plugins",
       "discord": "918437723755384832",
       "badges": ["Trusted", "Ports"]
     },

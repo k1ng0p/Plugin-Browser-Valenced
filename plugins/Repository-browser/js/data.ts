@@ -32,7 +32,6 @@ type StoreData = {
 	haptics?: boolean
 	compact?: boolean
 	warned?: boolean
-	noticeHidden?: boolean
 	scanBeforeInstall?: boolean
 	overlapWarning?: boolean
 	disabledAll?: string[]
@@ -81,7 +80,6 @@ export function readStore(): StoreData {
 		haptics: typeof raw.haptics === 'boolean' ? raw.haptics : undefined,
 		compact: typeof raw.compact === 'boolean' ? raw.compact : undefined,
 		warned: raw.warned === true,
-		noticeHidden: raw.noticeHidden === true,
 		scanBeforeInstall: raw.scanBeforeInstall === true,
 		overlapWarning: raw.overlapWarning !== false,
 		disabledAll: Array.isArray(raw.disabledAll) ? raw.disabledAll.filter((id: unknown): id is string => typeof id === 'string') : undefined,
@@ -171,7 +169,9 @@ export function newRepoCount(data: Partial<StoreData> | undefined, catalog: Repo
 
 // the epoch goes into image urls so changed pictures don't come from the image cache
 let avatarEpoch = Date.now()
-const discordUsers = new Map<string, { avatar: string | null; name: string | null; username: string | null; epoch: number }>()
+type DiscordUser = { avatar: string | null; name: string | null; username: string | null; epoch: number }
+const discordUsers = new Map<string, DiscordUser>()
+const lookups = new Map<string, Promise<DiscordUser>>()
 
 export function freshAvatarEpoch(force = false) {
 	if (force || Date.now() - avatarEpoch > AVATAR_TTL) avatarEpoch = Date.now()
@@ -189,10 +189,19 @@ function knownUser(id: string) {
 	}
 }
 
-export async function discordUser(id: string) {
+// every avatar on screen asks for its person, so the same one is looked up once at a time
+export function discordUser(id: string) {
 	const cached = discordUsers.get(id)
-	if (cached?.epoch === avatarEpoch) return cached
+	if (cached?.epoch === avatarEpoch) return Promise.resolve(cached)
+	let lookup = lookups.get(id)
+	if (!lookup) {
+		lookup = fetchDiscordUser(id).finally(() => lookups.delete(id))
+		lookups.set(id, lookup)
+	}
+	return lookup
+}
 
+async function fetchDiscordUser(id: string) {
 	let hash: string | null | undefined
 	let name: string | null | undefined
 	let username: string | null | undefined
@@ -205,14 +214,14 @@ export async function discordUser(id: string) {
 	} catch {
 		// the request failed, the store copy below is the fallback
 		const user = knownUser(id)
-		if (!user?.avatar && !user?.username) return { avatar: null, name: null, username: null, epoch: avatarEpoch }
-		hash = user.avatar
-		name = user.globalName ?? user.username
-		username = user.username
+		hash = user?.avatar
+		name = user?.globalName ?? user?.username
+		username = user?.username
 	}
 
+	// a person that can't be found is remembered too, so remounting the lists doesn't ask again
 	const avatar = hash ? `https://cdn.discordapp.com/avatars/${id}/${hash}.png?size=128` : null
-	const found = { avatar, name: name ?? null, username: username ?? null, epoch: avatarEpoch }
+	const found: DiscordUser = { avatar, name: name ?? null, username: username ?? null, epoch: avatarEpoch }
 	discordUsers.set(id, found)
 	return found
 }

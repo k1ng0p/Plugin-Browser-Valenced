@@ -250,8 +250,9 @@ export function ProfileCard({ id, avatar, facts, onGithub, onProfile, onCopyId }
 		}
 	}, [id])
 	const name = user?.name ?? user?.username ?? 'k1ng_op'
+	// not an interaction, an endless one would keep the startup check waiting forever
 	React.useEffect(() => {
-		const loop = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true }))
+		const loop = Animated.loop(Animated.timing(turn, { toValue: 1, duration: 14000, easing: Easing.linear, useNativeDriver: true, isInteraction: false }))
 		loop.start()
 		return () => loop.stop()
 	}, [turn])
@@ -346,6 +347,7 @@ const BADGE_TONES: Record<string, BadgeTone> = {
 	reviewed: RARITY_EPIC,
 	contributor: RARITY_EPIC,
 	official: RARITY_MYTHIC,
+	'valenced team': RARITY_MYTHIC,
 	'built in repo': RARITY_MYTHIC,
 	'plugin browser author': RARITY_MYTHIC,
 	verified: RARITY_MYTHIC,

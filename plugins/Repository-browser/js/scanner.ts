@@ -167,7 +167,9 @@ export function download(url: string, signal: AbortSignal) {
 		}
 		xhr.onerror = () => reject(new Error('Network request failed'))
 		xhr.ontimeout = () => reject(aborted('Download timed out'))
-		signal.addEventListener('abort', () => stop(aborted('Scan cancelled')))
+		// a cancel that came before this download started has no event left to wait for
+		if (signal.aborted) return reject(aborted('Scan cancelled'))
+		signal.addEventListener('abort', () => stop(aborted('Scan cancelled')), { once: true })
 		xhr.open('GET', url)
 		xhr.send()
 	})
