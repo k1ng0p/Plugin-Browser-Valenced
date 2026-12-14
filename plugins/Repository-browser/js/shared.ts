@@ -133,7 +133,6 @@ export function tap() {
 	if (hapticsOn && ReactNative.Platform.OS === 'android') ReactNative.Vibration.vibrate(12)
 }
 
-export const BUILT_IN_NOTE = 'This repository comes built in with Valenced. It is listed here only for tracking and for the dependencies other plugins need.'
 export const isBuiltIn = (url: string) => slash(url) === BUILT_IN_REPO.url
 
 export const sleep = (ms: number) => new Promise(done => setTimeout(done, ms))

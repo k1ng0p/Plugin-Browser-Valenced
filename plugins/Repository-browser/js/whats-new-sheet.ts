@@ -1,20 +1,23 @@
 import { ActionSheetActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { ReactNative } from '@valenced/react'
-import { Badge, NEW_ITEM_TONE, NEW_REPO_TONE } from './components'
-import { ago, h, icon } from './shared'
+import { Badge, NEW_KIND_TONES, NEW_REPO_TONE } from './components'
+import { KINDS, ago, h, icon } from './shared'
 import { RefPage } from './sheets'
-import type { ListedPlugin, Repo } from './shared'
+import type { ListedPlugin, PluginKind, Repo } from './shared'
 
 const WHATS_NEW_SHEET = 'plugin-browser-whats-new'
 
-export type NewItem = { repo: Repo; plugin: ListedPlugin; repoName: string; kind: string; at: number }
+export type NewItem = { repo: Repo; plugin: ListedPlugin; repoName: string; kind: PluginKind; at: number }
 type Props = { repos: { repo: Repo; name: string }[]; items: NewItem[]; onRepo: (repo: Repo) => void; onItem: (item: NewItem) => void; onClear: () => void }
 
 function WhatsNewSheet({ repos, items, onRepo, onItem, onClear }: Props) {
 	const { View } = ReactNative
 	const { BottomSheet, BottomSheetTitleHeader, Button, Stack, TableRow, TableRowGroup, Text } = Design
 	const close = () => ActionSheetActionCreators.hideActionSheet(WHATS_NEW_SHEET)
+	// newest first, so a repository sits where its newest item is
+	const byRepo = new Map<string, NewItem[]>()
+	for (const item of items) byRepo.set(item.repo.url, [...(byRepo.get(item.repo.url) ?? []), item])
 	const badged = (text: string, badge: unknown) =>
 		h(View, null, h(Text, { variant: 'text-sm/medium', color: 'text-muted', numberOfLines: 2 }, text), h(View, { style: { flexDirection: 'row', marginTop: 4 } }, badge))
 
@@ -28,6 +31,14 @@ function WhatsNewSheet({ repos, items, onRepo, onItem, onClear }: Props) {
 				? h(
 						Stack,
 						{ spacing: 16 },
+						h(Button, {
+							text: 'Clear all',
+							variant: 'secondary',
+							onPress: () => {
+								close()
+								onClear()
+							},
+						}),
 						repos.length
 							? h(
 									TableRowGroup,
@@ -47,33 +58,25 @@ function WhatsNewSheet({ repos, items, onRepo, onItem, onClear }: Props) {
 									),
 								)
 							: null,
-						items.length
-							? h(
-									TableRowGroup,
-									{ title: 'New in your repositories' },
-									items.map(item =>
-										h(TableRow, {
-											key: `${item.repo.url}#${item.plugin.id}`,
-											icon: icon(item.plugin.icon, 'PuzzlePieceIcon'),
-											label: item.plugin.name,
-											subLabel: badged(`${item.repoName} \u2022 ${ago(item.at)}`, h(Badge, { label: `New ${item.kind}`, tone: NEW_ITEM_TONE })),
-											arrow: true,
-											onPress: () => {
-												close()
-												onItem(item)
-											},
-										}),
-									),
-								)
-							: null,
-						h(Button, {
-							text: 'Clear all',
-							variant: 'secondary',
-							onPress: () => {
-								close()
-								onClear()
-							},
-						}),
+						...[...byRepo].map(([url, group]) =>
+							h(
+								TableRowGroup,
+								{ key: url, title: `New in ${group[0].repoName}` },
+								group.map(item =>
+									h(TableRow, {
+										key: item.plugin.id,
+										icon: icon(item.plugin.icon, 'PuzzlePieceIcon'),
+										label: item.plugin.name,
+										subLabel: badged(ago(item.at), h(Badge, { label: `New ${KINDS.find(kind => kind.id === item.kind)?.label.slice(0, -1).toLowerCase()}`, tone: NEW_KIND_TONES[item.kind] })),
+										arrow: true,
+										onPress: () => {
+											close()
+											onItem(item)
+										},
+									}),
+								),
+							),
+						),
 					)
 				: null,
 		),

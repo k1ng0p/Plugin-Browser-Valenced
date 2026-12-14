@@ -335,6 +335,12 @@
       "source": "https://github.com/oneshinyboi/valenced-voice-transcript",
       "discord": "",
       "badges": ["Utility"]
+    },
+    {
+      "url": "https://neptalu0.github.io/valenced-plugins/index.json",
+      "source": "https://github.com/neptalu0/valenced-plugins",
+      "discord": "257081242518814720",
+      "badges": ["Utility"]
     }
   ]
 }

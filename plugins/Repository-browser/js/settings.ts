@@ -5,13 +5,13 @@ import { ReactNavigationNative } from '@valenced/externals/react-navigation'
 import { React, ReactNative } from '@valenced/react'
 import { openWhatsNewSheet } from './whats-new-sheet'
 import type { NewItem } from './whats-new-sheet'
-import { BottomBar, Badge, NEW_ITEM_TONE, NEW_REPO_TONE, NoteBanner, Notice, OverviewGrid, PluginCard, ProfileCard, RepoAvatar, RepoBadges, TipNote } from './components'
+import { BottomBar, Badge, NEW_KIND_TONES, NEW_REPO_TONE, NoteBanner, Notice, OverviewGrid, PluginCard, ProfileCard, RepoAvatar, RepoBadges, TipNote } from './components'
 import type { Section, TabBadge } from './components'
 import { allVerdict, lastAllScan, lastScan, scanAllRepositories, scanRepository, VERDICTS } from './scan'
 import { duplicateBadge, onBadgesReady } from './duplicates-sheet'
 import { openOverlapSheet } from './overlaps'
 import { openAllScanSheet, openScanSheet } from './scan-sheet'
-import { openAlertDefaultSheet, openHiddenSheet, openRepoActionsSheet, openBulkInstallSheet, openAboutSheet, openRepoAlertsSheet, openRepoInfoSheet, openBulkUninstallSheet, openPluginSheet } from './sheets'
+import { openAlertDefaultSheet, openHiddenSheet, openRepoActionsSheet, openBulkInstallSheet, openAboutSheet, openRepoAlertsSheet, openBulkUninstallSheet, openPluginSheet } from './sheets'
 import type { CardUpdate } from './components'
 import {
 	catalog,
@@ -40,7 +40,7 @@ import type { FeedItem, UpdateItem } from './sheets'
 import { THEMES_SETTINGS, THEME_SUPPORT, addRepo, available, blocked, checkInstall, install, installMany, openPluginSettings, forcedReload, pendingReload, reloadNames, putRepos, readState, toggle, toggleMany, uninstall, uninstallMany, updatePlugins } from './valenced'
 import type { BulkItem } from './valenced'
 import type { ValencedState } from './valenced'
-import { ALERT_MODES, BUILT_IN_NOTE, OWNER_GITHUB, OWNER_ID, OWNER_REPO, getSelfVersion, native, SELF_ID, SOURCE_URL, confirm, setHaptics, tap, COMMUNITY_REPO, DAY, KINDS, PAGE_SIZE, SORTS, ago, asset, compatibilityWarning, copyToClipboard, fail, friendlyError, h, hostOf, icon, inform, isBuiltIn, kindOf, modal, recentProblems, reportError, showProblems, slash } from './shared'
+import { ALERT_MODES, OWNER_GITHUB, OWNER_ID, OWNER_REPO, getSelfVersion, native, SELF_ID, SOURCE_URL, confirm, setHaptics, tap, COMMUNITY_REPO, DAY, KINDS, PAGE_SIZE, SORTS, ago, asset, compatibilityWarning, copyToClipboard, fail, friendlyError, h, hostOf, icon, inform, isBuiltIn, kindOf, modal, recentProblems, reportError, showProblems, slash } from './shared'
 import type { AlertMode, AvailableUpdate, ListedPlugin, PluginKind, Repo, SortKey } from './shared'
 
 type Hit = { repo: Repo; plugin: ListedPlugin }
@@ -271,13 +271,8 @@ function useBrowser() {
 			}),
 		})
 
-	const sheetProps = (repo: Repo) => {
-		const listing = listings.get(repo.url)
-		const updated = listing?.err ? friendlyError(listing.err) : listing?.at ? `${listing.stale ? 'Last updated' : 'Updated'} ${ago(listing.at)}` : undefined
-		return { repo, name: repoName(repo), updated, note: repo.builtIn ? BUILT_IN_NOTE : undefined, kinds: KINDS.filter(item => countOf(repo, item.id) > 0), mode: modeOf(data, repo.url), override: !!data?.alerts?.[repo.url], fallback: alertDefault, muted: data?.muted?.[repo.url] ?? [] }
-	}
-	const openRepoInfo = (repo: Repo) => openRepoInfoSheet(sheetProps(repo))
-	const openRepoAlerts = (repo: Repo) => openRepoAlertsSheet(sheetProps(repo))
+	const openRepoAlerts = (repo: Repo) =>
+		openRepoAlertsSheet({ repo, name: repoName(repo), kinds: KINDS.filter(item => countOf(repo, item.id) > 0), mode: modeOf(data, repo.url), override: !!data?.alerts?.[repo.url], fallback: alertDefault, muted: data?.muted?.[repo.url] ?? [] })
 
 	const runUpdate = async (ids: string[]) => {
 		const list = ids.map(id => available.get(id)).filter((info): info is AvailableUpdate => !!info)
@@ -766,7 +761,6 @@ function useBrowser() {
 		setSection,
 		openAbout,
 		addToValenced,
-		openRepoInfo,
 		openRepoAlerts,
 		haptics,
 		scanBeforeInstall,
@@ -977,7 +971,7 @@ function reloadRow(b: Ctx) {
 	)
 }
 
-function MainPage(b: Ctx, tab: PluginKind) {
+function MainPage(b: Ctx, tab: PluginKind, feed: Feed) {
 	const { TableRowGroup, Text } = Design
 	const { sort } = b
 
@@ -1006,6 +1000,7 @@ function MainPage(b: Ctx, tab: PluginKind) {
 	}).filter(section => section.list.length)
 
 	return [
+		newRow(b, feed),
 		b.sortNote(repos.map(b.repoRank)),
 		catalog.length ? null : emptyList(b),
 		catalog.length && !repos.length ? h(Text, { key: 'nokind', variant: 'text-md/medium', color: 'text-muted' }, `No ${kindInfoOf(tab).plural} in the listed repositories yet.`) : null,
@@ -1074,7 +1069,7 @@ function RepoPage(b: Ctx, repo: Repo) {
 						onPress: busyScan ? b.cancelScan : () => b.openScan(repo),
 					})
 				: null,
-			h(Button, { text: 'Info', size: 'sm', variant: 'secondary', icon: asset('CircleInformationIcon') ?? asset('InfoIcon'), onPress: () => b.openRepoInfo(repo) }),
+			h(Button, { text: 'Source', size: 'sm', variant: 'secondary', icon: asset('LinkIcon'), onPress: () => ReactNative.Linking.openURL(repo.source ?? repo.url) }),
 			h(Button, { text: 'Alerts', size: 'sm', variant: 'secondary', icon: asset('BellIcon'), onPress: () => b.openRepoAlerts(repo) }),
 			...kindButtons,
 		),
@@ -1094,6 +1089,7 @@ function RepoPage(b: Ctx, repo: Repo) {
 					{ style: { flex: 1 } },
 					h(Text, { variant: 'heading-lg/semibold', numberOfLines: 2 }, listing?.name ?? repo.url),
 					h(Text, { variant: 'text-sm/medium', color: 'text-muted', numberOfLines: 1 }, `${hostOf(repo.url)} \u2022 ${(repo.discord && b.authorNames[repo.discord]) || repoOwner(repo)}`),
+					listing?.at && !listing.err ? h(Text, { variant: 'text-xs/medium', color: 'text-muted' }, `${listing.stale ? 'Last updated' : 'Updated'} ${ago(listing.at)}`) : null,
 				),
 			),
 			listing?.description ? h(Text, { variant: 'text-md/medium' }, listing.description) : null,
@@ -1241,7 +1237,7 @@ function newRow(b: Ctx, feed: Feed) {
 		ReactNative.View,
 		{ style: { flexDirection: 'row', marginTop: 4 } },
 		repos.length ? h(Badge, { label: `${repos.length} new ${repos.length === 1 ? 'repo' : 'repos'}`, tone: NEW_REPO_TONE }) : null,
-		items.length ? h(Badge, { label: `${items.length} new ${items.length === 1 ? 'item' : 'items'}`, tone: NEW_ITEM_TONE }) : null,
+		...KINDS.map(kind => ({ kind, count: items.filter(item => item.kind === kind.id).length })).filter(entry => entry.count).map(({ kind, count }) => h(Badge, { key: kind.id, label: `${count} new ${count === 1 ? kind.label.slice(0, -1).toLowerCase() : kind.label.toLowerCase()}`, tone: NEW_KIND_TONES[kind.id] })),
 	)
 	const clear = () => {
 		dismissAll('news')
@@ -1271,7 +1267,7 @@ function newRow(b: Ctx, feed: Feed) {
 	)
 }
 
-function HomePage(b: Ctx, feed: Feed) {
+function HomePage(b: Ctx) {
 	const { TableRow, TableRowGroup } = Design
 	const installed = b.state?.installed.size ?? 0
 	const updates = updateCount(b)
@@ -1304,7 +1300,6 @@ function HomePage(b: Ctx, feed: Feed) {
 		h(Notice, { key: 'notice' }),
 		b.note ? h(NoteBanner, { key: 'note', note: b.note }) : null,
 		h(OverviewGrid, { key: 'overview', tiles, loading: catalog.filter(repo => !listings.get(repo.url)).length }),
-		newRow(b, feed),
 		h(
 			TableRowGroup,
 			{ key: 'tools', title: 'Tools' },
@@ -1399,7 +1394,7 @@ function updatedGroup(b: Ctx, feed: Feed) {
 // what the What's new sheet lists, new repositories are kept for a day like recently added ones
 function newThings(b: Ctx, feed: Feed) {
 	const items: NewItem[] = KINDS.flatMap(item =>
-		feed.news[item.id].map(entry => ({ repo: entry.repo, plugin: entry.plugin, repoName: b.repoName(entry.repo), kind: item.label.slice(0, -1).toLowerCase(), at: entry.at })),
+		feed.news[item.id].map(entry => ({ repo: entry.repo, plugin: entry.plugin, repoName: b.repoName(entry.repo), kind: item.id, at: entry.at })),
 	).sort((x, y) => y.at - x.at)
 	return { repos: freshRepos(b).map(repo => ({ repo, name: b.repoName(repo) })), items }
 }
@@ -1457,7 +1452,7 @@ export function Browser() {
 		const kindNews = feed.news[id].length
 		const near = index === active || warm
 		// only the open tab is rebuilt on every render, the others keep what they were built with until they are opened
-		if (near && tabbed && (index === active || !builtPages.current[id])) builtPages.current[id] = h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, MainPage(b, id)))
+		if (near && tabbed && (index === active || !builtPages.current[id])) builtPages.current[id] = h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, MainPage(b, id, feed)))
 		return { id, label: kindNews ? `${label} \u2022 ${kindNews}` : label, page: near ? (builtPages.current[id] ?? null) : null }
 	})
 
@@ -1475,7 +1470,7 @@ export function Browser() {
 	const scroll = (content: unknown) => h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, content))
 	const searchable = browsing || b.section === 'installed'
 	const body = {
-		home: () => scroll(HomePage(b, feed)),
+		home: () => scroll(HomePage(b)),
 		browse: () => (tabbed ? null : scroll(b.current ? RepoPage(b, b.current) : SearchPage(b))),
 		settings: () => scroll(SettingsPage(b)),
 	}[b.section as 'home' | 'browse' | 'settings']?.()

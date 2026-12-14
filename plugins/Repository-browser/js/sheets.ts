@@ -22,7 +22,6 @@ const PICKER_SHEET = 'plugin-browser-ref-picker'
 const REPO_SHEET = 'plugin-browser-repo-picker'
 const CONTRIBUTORS_SHEET = 'plugin-browser-contributors'
 const BULK_SHEET = 'plugin-browser-bulk-install'
-const REPO_INFO_SHEET = 'plugin-browser-repo-info'
 const REPO_ALERTS_SHEET = 'plugin-browser-repo-alerts'
 const ABOUT_SHEET = 'plugin-browser-about'
 const ALERT_DEFAULT_SHEET = 'plugin-browser-alert-default'
@@ -399,7 +398,7 @@ function RepoPickerSheet({ id, name, repo, onSelect }: RepoPickerProps) {
 	)
 }
 
-type RepoInfoProps = { repo: Repo; name: string; updated?: string; note?: string; kinds: { id: PluginKind; label: string }[]; mode: AlertMode; override: boolean; fallback: AlertMode; muted: PluginKind[] }
+type RepoAlertsProps = { repo: Repo; name: string; kinds: { id: PluginKind; label: string }[]; mode: AlertMode; override: boolean; fallback: AlertMode; muted: PluginKind[] }
 
 const alertRow = (value: AlertMode | 'default', label: string) =>
 	h(Design.TableRadioRow, { key: value, label, value, icon: icon(ALERT_DETAILS[value].icon), subLabel: ALERT_DETAILS[value].description })
@@ -428,31 +427,7 @@ function AlertRadios({ repo, mode, override, fallback }: AlertProps) {
 	)
 }
 
-function RepoInfoSheet({ repo, name, updated, note }: RepoInfoProps) {
-	const { Linking } = ReactNative
-	const { BottomSheet, BottomSheetTitleHeader, Stack, TableRow, TableRowGroup } = Design
-	const link = repo.source ?? repo.url
-
-	return h(
-		BottomSheet,
-		{ scrollable: true, header: h(BottomSheetTitleHeader, { title: name }) },
-		h(
-			RefPage,
-			{ empty: '' },
-			h(
-				Stack,
-				{ spacing: 16 },
-				h(
-					TableRowGroup,
-					{ title: repo.source ? 'Source' : 'Website', description: [updated, note].filter(Boolean).join('\n') || undefined },
-					h(TableRow, { label: repo.source ? 'Source' : 'Website', subLabel: link, icon: icon(repo.source ? 'PaperIcon' : 'GlobeEarthIcon'), arrow: true, onPress: () => Linking.openURL(link) }),
-				),
-			),
-		),
-	)
-}
-
-function RepoAlertsSheet({ repo, name, kinds, mode, override, fallback, muted }: RepoInfoProps) {
+function RepoAlertsSheet({ repo, name, kinds, mode, override, fallback, muted }: RepoAlertsProps) {
 	const { BottomSheet, BottomSheetTitleHeader, Stack, TableRowGroup, TableSwitchRow } = Design
 	const [off, setOff] = React.useState(muted)
 
@@ -672,9 +647,7 @@ export const openRepoActionsSheet = (props: RepoActionsProps) => ActionSheetActi
 
 export const openHiddenSheet = () => ActionSheetActionCreators.openLazy(Promise.resolve({ default: HiddenSheet }), HIDDEN_SHEET, {})
 
-export const openRepoInfoSheet = (props: RepoInfoProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RepoInfoSheet }), REPO_INFO_SHEET, props)
-
-export const openRepoAlertsSheet = (props: RepoInfoProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RepoAlertsSheet }), REPO_ALERTS_SHEET, props)
+export const openRepoAlertsSheet = (props: RepoAlertsProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RepoAlertsSheet }), REPO_ALERTS_SHEET, props)
 
 const openRefPicker = (props: RefPickerProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RefPickerSheet }), PICKER_SHEET, props, 'stack')
 const openRepoPicker = (props: RepoPickerProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RepoPickerSheet }), REPO_SHEET, props, 'stack')

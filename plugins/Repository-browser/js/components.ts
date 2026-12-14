@@ -7,7 +7,7 @@ import { cachedAvatar, catalog, discordUser, githubAvatar, newRepoCount, unreadC
 import { AVATAR_SIZE, ICON_INDENT, NOTICE, SUPPORT_NOTICE, asset, h, icon, iconSlot, inform, isRemote } from './shared'
 import { PluginByline, WarningNote } from './sheets'
 import type { CopyKind } from './duplicates'
-import type { ListedPlugin, Listing, Note, Repo } from './shared'
+import type { ListedPlugin, Listing, Note, PluginKind, Repo } from './shared'
 export type CardUpdate = { from: string; to: string; state: 'ready' | 'busy' | 'pending'; onPress: () => void }
 
 export function RepoAvatar({ repo, listing, epoch, person, size = AVATAR_SIZE }: { repo: Repo; listing?: Listing; epoch: number; person?: boolean; size?: number }) {
@@ -375,9 +375,13 @@ function BadgeShapeIcon({ shape, color }: { shape: BadgeShape; color: string }) 
 	return star ? h(Image, { source: star, style: { ...gap, width: 9, height: 9, tintColor: color } }) : null
 }
 
-// blue marks a new repository, red a new plugin, theme or icon
+// blue marks a new repository, each kind of new item has a color of its own
 export const NEW_REPO_TONE: BadgeTone = { fill: '#1E2250', border: '#5865F2', text: '#C9CDFB', shape: 'circle' }
-export const NEW_ITEM_TONE: BadgeTone = { fill: '#3A1416', border: '#F23F42', text: '#FFB3B5', shape: 'circle' }
+export const NEW_KIND_TONES: Record<PluginKind, BadgeTone> = {
+	plugins: { fill: '#16301F', border: '#3BA55D', text: '#B6F2C6', shape: 'circle' },
+	themes: { fill: '#2A1F3F', border: '#A66BFF', text: '#DCC8FF', shape: 'circle' },
+	icons: { fill: '#3A2E12', border: '#F0B232', text: '#FFE2A0', shape: 'circle' },
+}
 
 export function Badge({ label, tone: given }: { label: string; tone?: BadgeTone }) {
 	const { View } = ReactNative
