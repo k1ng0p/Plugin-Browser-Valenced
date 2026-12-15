@@ -34,14 +34,15 @@ import {
 	save,
 	showFirstRunWarning,
 	useStore,
+	stampInstalled,
 } from './data'
 import type { SeenEntry } from './data'
 import type { FeedItem, UpdateItem } from './sheets'
 import { THEMES_SETTINGS, THEME_SUPPORT, addRepo, available, blocked, checkInstall, install, installMany, openPluginSettings, forcedReload, pendingReload, reloadNames, putRepos, readState, toggle, toggleMany, uninstall, uninstallMany, updatePlugins } from './valenced'
 import type { BulkItem } from './valenced'
 import type { ValencedState } from './valenced'
-import { ALERT_MODES, OWNER_GITHUB, OWNER_ID, OWNER_REPO, getSelfVersion, native, SELF_ID, SOURCE_URL, confirm, setHaptics, tap, COMMUNITY_REPO, DAY, KINDS, PAGE_SIZE, SORTS, ago, asset, compatibilityWarning, copyToClipboard, fail, friendlyError, h, hostOf, icon, inform, isBuiltIn, kindOf, modal, recentProblems, reportError, showProblems, slash } from './shared'
-import type { AlertMode, AvailableUpdate, ListedPlugin, PluginKind, Repo, SortKey } from './shared'
+import { ALERT_MODES, OWNER_GITHUB, OWNER_ID, OWNER_REPO, getSelfVersion, native, SELF_ID, SOURCE_URL, confirm, setHaptics, tap, COMMUNITY_REPO, DAY, INSTALLED_SORTS, KINDS, PAGE_SIZE, SORTS, ago, asset, compatibilityWarning, copyToClipboard, fail, friendlyError, h, hostOf, icon, inform, isBuiltIn, kindOf, modal, recentProblems, reportError, showProblems, slash } from './shared'
+import type { AlertMode, AvailableUpdate, InstalledSortKey, ListedPlugin, PluginKind, Repo, SortKey } from './shared'
 
 type Hit = { repo: Repo; plugin: ListedPlugin }
 
@@ -73,6 +74,7 @@ function useBrowser() {
 	const [installing, setInstalling] = React.useState('')
 	const [query, setQuery] = React.useState('')
 	const [sort, setSort] = React.useState<SortKey>('default')
+	const [installedSort, setInstalledSort] = React.useState<InstalledSortKey>('recent')
 	const [limit, setLimit] = React.useState(PAGE_SIZE)
 	const [kind, setKind] = React.useState<PluginKind>('plugins')
 	const [repoKind, setRepoKind] = React.useState<PluginKind>('plugins')
@@ -102,6 +104,7 @@ function useBrowser() {
 			.then(next => {
 				for (const [id, change] of toggled) if ((next.enabled[id]?.enabled ?? false) !== change.before) toggled.delete(id)
 				setState(next)
+				stampInstalled([...next.installed.keys()])
 			})
 			.catch(error => reportError(error, 'read Valenced state'))
 
@@ -638,28 +641,29 @@ function useBrowser() {
 		}
 	}, [current?.url, installedIds, !!state, limit])
 
-	const controls = (searchOnly = false) =>
-		h(
+	const controls = (installedList = false) => {
+		const options = installedList ? INSTALLED_SORTS : SORTS
+		const chosen = installedList ? installedSort : sort
+		const choose = (key: string) => (installedList ? setInstalledSort(key as InstalledSortKey) : setSort(key as SortKey))
+		return h(
 			View,
 			{ key: 'controls', style: { flexDirection: 'row', alignItems: 'center', gap: 8 } },
 			h(View, { style: { flex: 1 } }, h(SearchInput, { value: query, onChange: setQuery, isClearable: true, placeholder: current ? 'Search this repository' : 'Search plugins and repositories' })),
-			searchOnly
-				? null
-				: h(
-						ContextMenu,
-						{
-							title: 'Sort by',
-							items: [
-								Object.entries(SORTS).map(([key, label]) => ({
-									label,
-									IconComponent: key === sort ? () => icon('CheckmarkLargeIcon', 'CheckIcon') : undefined,
-									action: () => setSort(key as SortKey),
-								})),
-							],
-						},
-						(props: any) => h(IconButton, { ...props, size: 'md', variant: sort !== 'default' ? 'primary' : 'secondary', icon: asset('FiltersHorizontalIcon') }),
-					),
-			searchOnly
+			h(
+				ContextMenu,
+				{
+					title: 'Sort by',
+					items: [
+						Object.entries(options).map(([key, label]) => ({
+							label,
+							IconComponent: key === chosen ? () => icon('CheckmarkLargeIcon', 'CheckIcon') : undefined,
+							action: () => choose(key),
+						})),
+					],
+				},
+				(props: any) => h(IconButton, { ...props, size: 'md', variant: chosen !== Object.keys(options)[0] ? 'primary' : 'secondary', icon: asset('FiltersHorizontalIcon') }),
+			),
+			installedList
 				? null
 				: h(IconButton, {
 						size: 'md',
@@ -670,6 +674,7 @@ function useBrowser() {
 						onPress: current ? refreshCurrent : refreshAll,
 					}),
 		)
+	}
 
 	const sortNote = (ranks: number[]) => {
 		if (sort === 'default') return null
@@ -759,6 +764,8 @@ function useBrowser() {
 		note: data?.remote?.note ?? null,
 		section,
 		setSection,
+		installedSort,
+		installedAt: data?.installedAt ?? {},
 		openAbout,
 		addToValenced,
 		openRepoAlerts,
@@ -1332,7 +1339,7 @@ function InstalledPage(b: Ctx) {
 		if (hit) found.push(hit)
 		else unlisted.push(id)
 	}
-	const shown = found.filter(hit => b.pluginMatches(hit.plugin)).sort((x, y) => x.plugin.name.localeCompare(y.plugin.name))
+	const shown = found.filter(hit => b.pluginMatches(hit.plugin)).sort((x, y) => (b.installedSort === 'recent' ? (b.installedAt[y.plugin.id] ?? 0) - (b.installedAt[x.plugin.id] ?? 0) : 0) || x.plugin.name.localeCompare(y.plugin.name))
 	if (!b.state) return [h(Text, { key: 'wait', variant: 'text-md/medium', color: 'text-muted' }, 'Loading installed plugins...')]
 	if (!ids.length) return [h(Text, { key: 'none', variant: 'text-md/medium', color: 'text-muted' }, 'Nothing is installed yet. Open Browse to find plugins.')]
 	if (b.needle && !shown.length) return [b.noMatches()]

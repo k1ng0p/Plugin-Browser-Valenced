@@ -82,6 +82,13 @@ export const SORTS = {
 
 export type SortKey = keyof typeof SORTS
 
+export const INSTALLED_SORTS = {
+	recent: 'Recently installed',
+	name: 'A-Z',
+}
+
+export type InstalledSortKey = keyof typeof INSTALLED_SORTS
+
 export const ALERT_DETAILS: Record<AlertMode | 'default', { description: string; icon: string }> = {
 	default: { description: 'Follows the setting for all repositories', icon: 'SettingsIcon' },
 	all: { description: 'New plugins, themes and fonts, plus recently updated ones', icon: 'BellIcon' },
@@ -117,7 +124,7 @@ export const OWNER_REPO: Repo = {
 	url: slash('https://k1ng0p.github.io/Valenced-Plugins-by-k1ng0p/'),
 	source: 'https://github.com/k1ng0p/Valenced-Plugins-by-k1ng0p',
 	discord: OWNER_ID,
-	badges: ['Plugin Browser Author', 'Trusted'],
+	badges: ['Plugin Browser Author', 'Trusted', 'Chat', 'Profile' ],
 }
 export const SOURCE_URL = 'https://github.com/k1ng0p/Plugin-Browser-Valenced'
 

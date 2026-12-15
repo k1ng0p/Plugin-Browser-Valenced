@@ -4,43 +4,43 @@
       "url": "https://thororen1234.github.io/valenced-community-plugins/index.json",
       "source": "https://github.com/thororen1234/valenced-community-plugins",
       "discord": "848339671629299742",
-      "badges": ["valenced team", "Trusted", "Developer"]
+      "badges": ["valenced team", "Trusted", "chat", "social"]
     },
     {
       "url": "https://kmmiio99o.github.io/valenced-plugins/",
       "source": "https://github.com/kmmiio99o/valenced-plugins",
       "discord": "879393496627306587",
-      "badges": ["valenced team", "Trusted", "Developer", "Popular"]
+      "badges": ["valenced team", "Trusted", "customization", "Popular", "chat"]
     },
     {
       "url": "https://valenced.tralwdwd.dev/",
       "source": "https://github.com/tralwdwd/valenced-plugins",
       "discord": "1278723517436788897",
-      "badges": ["valenced team", "Trusted", "Developer", "Utility"]
+      "badges": ["valenced team", "Trusted", "Productivity", "chat"]
     },
     {
       "url": "https://plugins.benjiisworld.com/",
       "source": "https://github.com/Accentaro/Valenced-Plugins",
       "discord": "463702169443368970",
-      "badges": ["verified", "Trusted", "Developer", "Utility"]
+      "badges": ["verified", "Trusted", "customization", "chat"]
     },
     {
       "url": "https://fshinz.github.io/Valenced-Plugins-made-By-fshin/",
       "source": "https://github.com/fshinz/Valenced-Plugins-made-By-fshin",
       "discord": "1381008677301129257",
-      "badges": ["Trusted", "Developer", "Utility"]
+      "badges": ["Trusted", "Developer", "devtools"]
     },
     {
       "url": "https://otkusteyler.github.io/chocos-plugins/",
       "source": "https://github.com/OTKUSteyler/chocos-plugins",
       "discord": "554071670143451176",
-      "badges": ["Trusted", "Developer", "Ports"]
+      "badges": ["Trusted", "Developer", "Ports", "Fun"]
     },
     {
       "url": "https://bleelblep.github.io/bleel-bazinga-repo/",
       "source": "https://github.com/bleelblep/bleel-bazinga-repo",
       "discord": "119043674385547264",
-      "badges": ["Trusted", "Developer", "Popular"]
+      "badges": ["Trusted", "Developer", "Popular", "customization", "chat"]
     },
     {
       "url": "https://purple-eyez.github.io/Valenced-Plugins/",
@@ -52,73 +52,79 @@
       "url": "https://lvwmwm.github.io/liver-valenced-plugins",
       "source": "https://github.com/lvwmwm/liver-valenced-plugins",
       "discord": "755950362342457384",
-      "badges": ["Trusted", "Developer"]
+      "badges": ["Trusted", "Developer", "Moderation"]
     },
     {
       "url": "https://plugins.obamabot.me/valenced-plugins",
       "source": "https://github.com/WolfPlugs/valenced-plugins",
       "discord": "347096063569559553",
-      "badges": ["Trusted", "Utility"]
+      "badges": ["Trusted", "Utility", "media", "chat"]
     },
     {
       "url": "https://loki-vtx.github.io/Valnced-Plugins/",
       "source": "https://github.com/Loki-vtx/Valnced-Plugins",
       "discord": "918437723755384832",
-      "badges": ["Trusted", "Ports"]
+      "badges": ["Trusted", "Ports", "Chat", "Profile"]
     },
     {
       "url": "https://67.mlem.my/index.json",
       "source": "https://github.com/mlemception/mlem-plugins",
       "discord": "1274359272318304277",
-      "badges": ["Trusted", "Utility"]
+      "badges": ["Trusted", "Utility", "chat", "media"]
     },
     {
       "url": "https://hakuxyz.github.io/valenced-plugins/index.json",
       "source": "https://github.com/hakuxyz/valenced-plugins",
       "discord": "288539929670189058",
-      "badges": ["Trusted", "Utility"]
+      "badges": ["Trusted", "Customization"]
     },
     {
       "url": "https://noreplyui5.github.io/valenced-plugin/",
       "source": "https://github.com/NoReplyUI5/valenced-plugin",
       "discord": "1053918356375351386",
-      "badges": ["Trusted", "Ports"]
+      "badges": ["Trusted", "Ports", "Profile"]
     },
     {
       "url": "https://il1ll.github.io/ValencedPlugins/",
       "source": "https://github.com/il1ll/ValencedPlugins/",
       "discord": "1099039269391171765",
-      "badges": ["Trusted", "Ports"]
+      "badges": ["Trusted", "Ports", "Customization", "Chat"]
     },
     {
       "url": "https://dxckie-cell.github.io/valenced-plugins/",
       "source": "https://github.com/dxckie-cell/valenced-plugins",
       "discord": "772390964471791630",
-      "badges": ["Trusted", "Ports", "Utility"]
+      "badges": ["Trusted", "Ports", "Chat", "Profile"]
     },
     {
       "url": "https://valenced.mudrhiod.me/",
       "source": "https://github.com/mudrhiod/valenced-plugins",
       "discord": "807170846497570848",
-      "badges": ["Trusted", "Themes", "icons"]
+      "badges": ["Trusted", "Customization", "Themes", "icons" ]
     },
     {
       "url": "https://val.is-your.app/",
       "source": "https://code.is-your.app/SheWhoReignsSupreme/revenge-next-plugs",
       "discord": "1356936317501571214",
-      "badges": ["Trusted", "Utility", "Themes"]
+      "badges": ["Trusted", "Chat", "Customization", "Themes"]
     },
     {
       "url": "https://xezjk.github.io/valenced-plugins/",
       "source": "https://github.com/xezjk/valenced-plugins",
       "discord": "985520795126206464",
-      "badges": ["Trusted", "Ports", "Utility"]
+      "badges": ["Trusted", "Ports", "Utility", "Chat"]
+    },
+    {
+      "url": "https://yumistra.github.io/Freestyle-Valenced",
+      "source": "https://github.com/Yumistra/Freestyle-Valenced",
+      "discord": "1203667124724170752",
+      "badges": ["Trusted", "Utility", "voice", "customization"]
     },
     {
       "url": "https://raw.githubusercontent.com/dariussbezy/dariussbezy-Plugins/main/index.json",
       "source": "https://github.com/dariussbezy/dariussbezy-Plugins",
       "discord": "908767091522420817",
-      "badges": ["Utility", "Themes"]
+      "badges": ["Utility", "chat", "Customization", "Themes"]
     },
     {
       "url": "https://caffeinepx.github.io/valeffeine",
@@ -145,34 +151,28 @@
       "badges": ["Ports"]
     },
     {
-      "url": "https://yumistra.github.io/Freestyle-Valenced",
-      "source": "https://github.com/Yumistra/Freestyle-Valenced",
-      "discord": "1203667124724170752",
-      "badges": ["Utility"]
-    },
-    {
       "url": "https://apollyxnhashed.github.io/Valenced-Plugins/index.json",
       "source": "https://github.com/ApollyxnHashed/Valenced-Plugins",
       "discord": "921011505263149097",
-      "badges": ["Utility"]
+      "badges": ["Utility", "media", "voice"]
     },
     {
       "url": "https://8uvu.github.io/Ceno-Plugins/index.json",
       "source": "https://github.com/8uvu/Ceno-Plugins",
       "discord": "995845724908552252",
-      "badges": ["Utility"]
+      "badges": ["Utility", "Chat", "Notifications"]
     },
     {
       "url": "https://hieuxyz00.github.io/valenced-plugins/index.json",
       "source": "https://github.com/hieuxyz00/valenced-plugins",
       "discord": "994819569795485747",
-      "badges": ["Utility"]
+      "badges": ["Utility", "Chat"]
     },
     {
       "url": "https://zvladyt.github.io/zvlad-tools/index.json",
       "source": "https://github.com/zVladyt/zvlad-tools",
       "discord": "1011995859984072705",
-      "badges": ["Utility"]
+      "badges": ["Utility", "translation"]
     },
     {
       "url": "https://alpine-vortex.github.io/valenced-rain/index.json",
@@ -184,49 +184,43 @@
       "url": "https://lisaexists.github.io/valenced-plugins/",
       "source": "https://github.com/LisaExists/valenced-plugins",
       "discord": "836161010053283890",
-      "badges": ["Ports"]
+      "badges": ["Ports", "voice", "Profile"]
     },
     {
       "url": "https://inkmachinegirl.github.io/Valenced-Plugins/",
       "source": "https://github.com/inkmachinegirl/Valenced-Plugins",
       "discord": "1530541600936038597",
-      "badges": ["Utility"]
+      "badges": ["Customization", "Utility"]
     },
     {
       "url": "https://valenced-plugins.655.workers.dev/index.json",
       "source": "https://github.com/6-5-5/valenced-plugins",
       "discord": "783754042476068914",
-      "badges": ["Utility"]
+      "badges": ["Utility", "translation"]
     },
     {
       "url": "https://vvispy.github.io/free-plugins-heck-yeah",
       "source": "https://github.com/VVispy/valenced-plugin-wispy",
       "discord": "481311394688532501",
-      "badges": ["Utility"]
+      "badges": ["customization", "profile", "Utility"]
     },
     {
       "url": "https://neptalu0.github.io/valenced-plugins/",
       "source": "https://github.com/neptalu0/valenced-plugins",
       "discord": "",
-      "badges": ["Utility"]
+      "badges": ["translation", "ai"]
     },
     {
       "url": "https://marklong0467.github.io/EskimoPlugins/",
       "source": "https://github.com/MarkLong0467/EskimoPlugins",
       "discord": "1096566768421580912",
-      "badges": ["Utility"]
-    },
-    {
-      "url": "https://jumeny.github.io/valenced-plugins/index.json",
-      "source": "https://github.com/jumeny/valenced-plugins",
-      "discord": "",
-      "badges": ["Themes"]
+      "badges": ["customization", "Chat", "Utility"]
     },
     {
       "url": "https://nxbby.github.io/nxbby-valenced-plugins/",
       "source": "https://github.com/nxbby/nxbby-valenced-plugins",
       "discord": "692322761657286706",
-      "badges": ["Utility"]
+      "badges": ["Fun", "media"]
     },
     {
       "url": "https://horndogcop.github.io/valenced-plugins/index.json",
@@ -238,13 +232,13 @@
       "url": "https://desom-fu.github.io/valenced-plugins/index.json",
       "source": "https://github.com/Desom-fu/valenced-plugins",
       "discord": "419073734469615617",
-      "badges": ["Utility"]
+      "badges": ["Chat", "translation", "Utility"]
     },
     {
       "url": "https://cheikhhachem.github.io/valenced-plugins/index.json",
       "source": "https://github.com/cheikhhachem/valenced-plugins",
       "discord": "460603743390662666",
-      "badges": ["Utility"]
+      "badges": ["voice", "media", "Utility"]
     },
     {
       "url": "https://kilkproduct.github.io/shitthemes/index.json/",
@@ -256,7 +250,7 @@
       "url": "https://hirotakaio.github.io/hirotaka-plugin/index.json",
       "source": "https://github.com/hirotakaio/hirotaka-plugin",
       "discord": "958675374223532062",
-      "badges": ["Utility"]
+      "badges": ["Customization", "Utility"]
     },
     {
       "url": "https://mysticentity.github.io/index.json",
@@ -268,19 +262,19 @@
       "url": "https://sugar-stained.github.io/jaxmans-plugins/index.json",
       "source": "https://github.com/sugar-stained/jaxmans-plugins",
       "discord": "1244383861324906606",
-      "badges": ["Utility"]
+      "badges": ["Chat", "Customization", "Utility"]
     },
     {
       "url": "https://sugar-stained.github.io/valenced-voice-changer/index.json",
       "source": "https://github.com/sugar-stained/valenced-voice-changer",
       "discord": "1244383861324906606",
-      "badges": ["Utility"]
+      "badges": ["voice"]
     },
     {
       "url": "https://z3em99.github.io/valenced-plugins/",
       "source": "https://github.com/Z3EM99/valenced-plugins",
       "discord": "1220592446233247837",
-      "badges": ["Utility"]
+      "badges": ["Customization", "Utility"]
     },
     {
       "url": "https://raw.githubusercontent.com/micdihishard/valenced-gradients/main/index.json",
@@ -292,7 +286,7 @@
       "url": "https://1lyst4r.github.io/valenced-plugins/",
       "source": "https://github.com/1lyst4r/valenced-plugins",
       "discord": "1143371202480590920",
-      "badges": ["Utility"]
+      "badges": ["Chat", "Customization", "Utility"]
     },
     {
       "url": "https://vlibnull.github.io/valenced-plugins/",
@@ -310,37 +304,37 @@
       "url": "https://tapochekqwq.github.io/wannings-plugins/",
       "source": "https://github.com/TapochekQwq/wannings-plugins",
       "discord": "417434667969413120",
-      "badges": ["Utility"]
+      "badges": ["voice", "Utility"]
     },
     {
       "url": "https://mixicat.github.io/Vecon/",
       "source": "https://github.com/MIXICAT/Vecon",
       "discord": "1217475778761981992",
-      "badges": ["Utility"]
+      "badges": ["voice"]
     },
     {
       "url": "https://maltsoup.github.io/valenced-fake-typing/index.json",
       "source": "https://github.com/maltsoup/valenced-fake-typing",
       "discord": "757734679687463022",
-      "badges": ["Utility"]
+      "badges": ["Chat", "Utility"]
     },
     {
       "url": "https://raw.githubusercontent.com/Anezium/valenced-transcript/main/index.json",
       "source": "https://github.com/Anezium/valenced-transcript",
       "discord": "232115198779981824",
-      "badges": ["Utility"]
+      "badges": ["translation", "ai"]
     },
     {
       "url": "https://oneshinyboi.github.io/valenced-voice-transcript/index.json",
       "source": "https://github.com/oneshinyboi/valenced-voice-transcript",
       "discord": "",
-      "badges": ["Utility"]
+      "badges": ["voice", "translation"]
     },
     {
       "url": "https://neptalu0.github.io/valenced-plugins/index.json",
       "source": "https://github.com/neptalu0/valenced-plugins",
       "discord": "257081242518814720",
-      "badges": ["Utility"]
+      "badges": ["translation", "ai"]
     }
   ]
 }

@@ -23,6 +23,7 @@ type StoreData = {
 	remote: { repos: Repo[]; note?: Note | null } | null
 	known: string[] | null
 	newRepos: Record<string, number>
+	installedAt: Record<string, number>
 	updatesSeen: Record<string, Record<string, number>> | null
 	alerts: Record<string, AlertMode>
 	alertDefault?: AlertMode
@@ -71,6 +72,7 @@ export function readStore(): StoreData {
 		remote: raw.remote && typeof raw.remote === 'object' ? raw.remote : null,
 		known: Array.isArray(raw.known) ? raw.known : null,
 		newRepos: asObject(raw.newRepos),
+		installedAt: asObject(raw.installedAt),
 		updatesSeen: raw.updatesSeen && typeof raw.updatesSeen === 'object' ? raw.updatesSeen : null,
 		alerts: asObject(raw.alerts),
 		alertDefault: raw.alertDefault in ALERT_MODES ? raw.alertDefault : undefined,
@@ -99,6 +101,14 @@ export function update(change: (data: StoreData) => Partial<StoreData>) {
 }
 
 export const save = (patch: Partial<StoreData>) => update(() => patch)
+
+// Valenced doesn't say when a plugin was installed, so it is the time it was first seen installed
+// a plugin that is gone is forgotten, so installing it again counts as new
+export function stampInstalled(ids: string[]) {
+	const { installedAt } = readStore()
+	if (ids.length === Object.keys(installedAt).length && ids.every(id => id in installedAt)) return
+	return update(data => ({ installedAt: Object.fromEntries(ids.map(id => [id, data.installedAt[id] ?? Date.now()])) }))
+}
 
 export const setAlertMode = (url: string, mode: AlertMode) => update(data => ({ alerts: { ...data.alerts, [url]: mode } }))
 

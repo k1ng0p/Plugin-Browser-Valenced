@@ -333,7 +333,30 @@ export const SECONDARY: BadgeTone = { fill: '#1E1E20', border: '#2F2F31', text: 
 const EXPRESSIVE: BadgeTone = { fill: '#FFFFFF', border: '#FFFFFF', text: '#3A3B3D' }
 const WARNING: BadgeTone = { fill: '#DA373C', border: '#DA373C', text: '#FFFFFF' }
 
+// subject badges keep the dark chip and only bring a color for the dot and the border
+const subject = (color: string): BadgeTone => ({ fill: '#1E1E20', border: color, text: '#FFFFFF', shape: 'circle', shapeColor: color })
+
 const BADGE_TONES: Record<string, BadgeTone> = {
+	ai: subject('#A66BFF'),
+	fun: subject('#F0B232'),
+	games: subject('#3BA55D'),
+	media: subject('#EB459E'),
+	music: subject('#57F287'),
+	social: subject('#5865F2'),
+	chat: subject('#7983F5'),
+	voice: subject('#00D8D6'),
+	privacy: subject('#00B0F4'),
+	security: subject('#F57731'),
+	customization: subject('#FEE75C'),
+	moderation: subject('#9B59B6'),
+	accessibility: subject('#1ABC9C'),
+	productivity: subject('#3498DB'),
+	devtools: subject('#E255C0'),
+	translation: subject('#2ECC71'),
+	notifications: subject('#FAA61A'),
+	profile: subject('#FF73FA'),
+	fixes: subject('#95A5A6'),
+	fonts: subject('#8C95FF'),
 	ports: RARITY_COMMON,
 	themes: RARITY_COMMON,
 	icons: RARITY_COMMON,
