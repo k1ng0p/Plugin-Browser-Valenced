@@ -1043,6 +1043,7 @@ const KIND_ICONS: Record<PluginKind, string[]> = {
 	plugins: ['PuzzlePieceIcon'],
 	themes: ['PaintPaletteIcon', 'PaletteIcon', 'ImageIcon'],
 	icons: ['ImageIcon', 'PhotoIcon', 'StarIcon'],
+	fonts: ['LettersIcon', 'FontIcon', 'TextIcon', 'PuzzlePieceIcon'],
 }
 
 function RepoPage(b: Ctx, repo: Repo) {
@@ -1242,7 +1243,7 @@ function newRow(b: Ctx, feed: Feed) {
 
 	const badges = h(
 		ReactNative.View,
-		{ style: { flexDirection: 'row', marginTop: 4 } },
+		{ style: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 } },
 		repos.length ? h(Badge, { label: `${repos.length} new ${repos.length === 1 ? 'repo' : 'repos'}`, tone: NEW_REPO_TONE }) : null,
 		...KINDS.map(kind => ({ kind, count: items.filter(item => item.kind === kind.id).length })).filter(entry => entry.count).map(({ kind, count }) => h(Badge, { key: kind.id, label: `${count} new ${count === 1 ? kind.label.slice(0, -1).toLowerCase() : kind.label.toLowerCase()}`, tone: NEW_KIND_TONES[kind.id] })),
 	)
@@ -1277,17 +1278,14 @@ function newRow(b: Ctx, feed: Feed) {
 function HomePage(b: Ctx) {
 	const { TableRow, TableRowGroup } = Design
 	const installed = b.state?.installed.size ?? 0
-	const updates = updateCount(b)
 	const open = (section: Section, kind?: PluginKind) => {
 		if (kind) b.setKind(kind)
 		b.setSection(section)
 	}
-	const tiles = [
-		{ label: 'Installed', value: installed, onPress: () => open('installed') },
-		{ label: updates === 1 ? 'Update' : 'Updates', value: updates, accent: updates > 0, onPress: () => open('updates') },
-		{ label: catalog.length === 1 ? 'Repository' : 'Repositories', value: catalog.length, onPress: () => open('browse') },
-		...KINDS.map((item, index) => ({ label: item.label, value: b.stats[index]?.value ?? 0, onPress: () => open('browse', item.id) })),
-	]
+	const tile = (label: string, value: number, onPress: () => void, icon?: unknown) => ({ label, value, icon, onPress })
+	const kindTiles = KINDS.map((item, index) =>
+		tile(item.label, b.stats[index]?.value ?? 0, () => open('browse', item.id), KIND_ICONS[item.id].map(asset).find(Boolean)),
+	)
 	const problems = recentProblems().length
 
 	return [
@@ -1306,7 +1304,13 @@ function HomePage(b: Ctx) {
 		reloadRow(b),
 		h(Notice, { key: 'notice' }),
 		b.note ? h(NoteBanner, { key: 'note', note: b.note }) : null,
-		h(OverviewGrid, { key: 'overview', tiles, loading: catalog.filter(repo => !listings.get(repo.url)).length }),
+		h(OverviewGrid, {
+			key: 'overview',
+			installed: tile('Installed', installed, () => open('installed'), asset('CircleCheckIcon')),
+			repos: tile(catalog.length === 1 ? 'Repository' : 'Repositories', catalog.length, () => open('browse'), ['GlobeEarthIcon', 'ic_browse_channel'].map(asset).find(Boolean)),
+			kinds: kindTiles,
+			loading: catalog.filter(repo => !listings.get(repo.url)).length,
+		}),
 		h(
 			TableRowGroup,
 			{ key: 'tools', title: 'Tools' },

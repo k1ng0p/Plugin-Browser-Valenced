@@ -129,35 +129,35 @@ export function NoteBanner({ note }: { note: Note }) {
 	)
 }
 
-export type Tile = { label: string; value: number; accent?: boolean; onPress: () => void }
+export type Tile = { label: string; value: number; icon?: unknown; onPress: () => void }
 
-export function OverviewGrid({ tiles, loading }: { tiles: Tile[]; loading: number }) {
-	const { Pressable, View } = ReactNative
+const ICON_TINT = '#B5BAC1'
+
+// the counts at the top of Home, Installed and Repositories first and then each kind
+export function OverviewGrid({ installed, repos, kinds, loading }: { installed: Tile; repos: Tile; kinds: Tile[]; loading: number }) {
+	const { Image, Pressable, View } = ReactNative
 	const { Card, Text } = Design
-	const rows = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, index) => tiles.slice(index * 2, index * 2 + 2))
+	const tile = (item: Tile, note?: string) =>
+		h(
+			Pressable,
+			{ key: item.label, onPress: item.onPress, style: { flex: 1 } },
+			h(
+				Card,
+				{ border: 'strong', style: { paddingVertical: 12, paddingHorizontal: 12 } },
+				h(
+					View,
+					{ style: { flexDirection: 'row', alignItems: 'center', gap: 12 } },
+					h(View, { style: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: `${ICON_TINT}33` } }, item.icon ? h(Image, { source: item.icon, style: { width: 20, height: 20, tintColor: ICON_TINT } }) : null),
+					h(View, { style: { flex: 1 } }, h(Text, { variant: 'heading-lg/semibold' }, String(item.value)), h(Text, { variant: 'text-xs/medium', color: 'text-muted', numberOfLines: 1 }, note ?? item.label)),
+				),
+			),
+		)
+	const rows = [[installed, repos], ...Array.from({ length: Math.ceil(kinds.length / 2) }, (_, index) => kinds.slice(index * 2, index * 2 + 2))]
+
 	return h(
 		View,
 		{ style: { gap: 8 } },
-		...rows.map((row, index) =>
-			h(
-				View,
-				{ key: index, style: { flexDirection: 'row', gap: 8 } },
-				...row.map(tile =>
-					h(
-						Pressable,
-						{ key: tile.label, onPress: tile.onPress, style: { flex: 1 } },
-						h(
-							Card,
-							{ border: 'strong', style: { paddingVertical: 12, paddingHorizontal: 14 } },
-							h(Text, { variant: 'heading-lg/semibold', color: tile.accent ? 'text-link' : 'text-default' }, String(tile.value)),
-							h(Text, { variant: 'text-xs/medium', color: 'text-muted' }, tile.label),
-						),
-					),
-				),
-				row.length === 1 ? h(View, { key: 'gap', style: { flex: 1 } }) : null,
-			),
-		),
-		loading ? h(Text, { variant: 'text-xs/medium', color: 'text-muted', style: { paddingHorizontal: 4 } }, `Loading ${loading} more repositories...`) : null,
+		...rows.map((row, index) => h(View, { key: index, style: { flexDirection: 'row', gap: 8 } }, ...row.map(item => tile(item, item === repos && loading ? `Loading ${loading} more...` : undefined)), row.length === 1 ? h(View, { key: 'gap', style: { flex: 1 } }) : null)),
 	)
 }
 
@@ -356,7 +356,7 @@ const BADGE_TONES: Record<string, BadgeTone> = {
 	notifications: subject('#FAA61A'),
 	profile: subject('#FF73FA'),
 	fixes: subject('#95A5A6'),
-	fonts: subject('#8C95FF'),
+	fonts: subject('#4DA3FF'),
 	ports: RARITY_COMMON,
 	themes: RARITY_COMMON,
 	icons: RARITY_COMMON,
@@ -404,6 +404,7 @@ export const NEW_KIND_TONES: Record<PluginKind, BadgeTone> = {
 	plugins: { fill: '#16301F', border: '#3BA55D', text: '#B6F2C6', shape: 'circle' },
 	themes: { fill: '#2A1F3F', border: '#A66BFF', text: '#DCC8FF', shape: 'circle' },
 	icons: { fill: '#3A2E12', border: '#F0B232', text: '#FFE2A0', shape: 'circle' },
+	fonts: { fill: '#10263F', border: '#4DA3FF', text: '#C2E0FF', shape: 'circle' },
 }
 
 export function Badge({ label, tone: given }: { label: string; tone?: BadgeTone }) {

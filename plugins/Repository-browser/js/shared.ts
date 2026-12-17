@@ -8,7 +8,7 @@ import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 
 export type AlertMode = 'all' | 'news' | 'updates' | 'off'
 
-export type PluginKind = 'plugins' | 'themes' | 'icons'
+export type PluginKind = 'plugins' | 'themes' | 'icons' | 'fonts'
 
 export type Repo = { url: string; source?: string; discord?: string; badges?: string[]; kinds?: Record<string, PluginKind>; builtIn?: boolean }
 
@@ -511,9 +511,10 @@ export const KINDS: { id: PluginKind; label: string; singular: string; plural: s
 	{ id: 'plugins', label: 'Plugins', singular: 'plugin', plural: 'plugins' },
 	{ id: 'themes', label: 'Themes', singular: 'theme', plural: 'themes' },
 	{ id: 'icons', label: 'Icons', singular: 'icon pack', plural: 'icon packs' },
+	{ id: 'fonts', label: 'Fonts', singular: 'font pack', plural: 'font packs' },
 ]
 
-// themes and icon packs are plugins that depend on the themes API
+// themes, icon packs and font packs are plugins that depend on the themes API
 const THEMES_API = 'valenced.api.themes'
 
 // repositories don't say what a themes API plugin contains, so the repository list can name it, otherwise the wording decides
@@ -535,8 +536,9 @@ function detectKind(plugin: ListedPlugin): PluginKind {
 	if (!plugin.requires?.some(entry => entry.split(' ')[0] === THEMES_API)) return 'plugins'
 
 	const text = `${plugin.name} ${plugin.id} ${plugin.description ?? ''}`.toLowerCase()
-	// font and emoji packs have no tab yet, so they stay with the plugins instead of posing as themes
-	if (/emoji|emote|font|typeface/.test(text)) return 'plugins'
+	if (/font|typeface/.test(text)) return 'fonts'
+	// emoji packs have no tab yet, so they stay with the plugins instead of posing as themes
+	if (/emoji|emote/.test(text)) return 'plugins'
 	if (/icon/.test(text)) return 'icons'
 	return 'themes'
 }
