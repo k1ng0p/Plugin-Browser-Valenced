@@ -359,6 +359,18 @@
       "source": "https://github.com/cj-alape/valenced_specific-fonts",
       "discord": "",
       "badges": ["Customization", "Fonts"]
+    },
+    {
+      "url": "https://nickb926.github.io/valenced-plugins/index.json",
+      "source": "https://github.com/NickB926/valenced-plugins",
+      "discord": "",
+      "badges": ["Chat", "Fixes"]
+    },
+    {
+      "url": "https://diggingforce.github.io/Valenced-Plugins/index.json",
+      "source": "https://github.com/diggingforce/Valenced-Plugins",
+      "discord": "1430642327914938398",
+      "badges": ["Chat", "Voice"]
     }
   ]
 }
