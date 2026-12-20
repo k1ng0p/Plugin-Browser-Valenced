@@ -130,7 +130,7 @@
       "url": "https://caffeinepx.github.io/valeffeine",
       "source": "https://github.com/caffeinepx/valeffeine",
       "discord": "1217564834825109604",
-      "badges": ["unmaintained", "archived", "Utility"]
+      "badges": ["Customization"]
     },
     {
       "url": "https://caramel3625.github.io/valenced-plugins/",
@@ -371,6 +371,12 @@
       "source": "https://github.com/diggingforce/Valenced-Plugins",
       "discord": "1430642327914938398",
       "badges": ["Chat", "Voice"]
+    },
+    {
+      "url": "https://vvispy.github.io/wispy-valenced-tweaks/",
+      "source": "https://github.com/VVispy/wispy-valenced-tweaks",
+      "discord": "481311394688532501",
+      "badges": ["Customization", "Productivity"]
     }
   ]
 }
