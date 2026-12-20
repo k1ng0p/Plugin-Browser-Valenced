@@ -377,6 +377,12 @@
       "source": "https://github.com/VVispy/wispy-valenced-tweaks",
       "discord": "481311394688532501",
       "badges": ["Customization", "Productivity"]
+    },
+    {
+      "url": "https://notanomix.github.io/valenced-plugins/index.json",
+      "source": "https://github.com/notanomix/valenced-plugins",
+      "discord": "1385124172757467166",
+      "badges": ["Chat", "Voice"]
     }
   ]
 }
