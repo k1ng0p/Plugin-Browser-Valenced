@@ -377,6 +377,18 @@
       "source": "https://github.com/notanomix/valenced-plugins",
       "discord": "1385124172757467166",
       "badges": ["Chat", "Voice"]
+    },
+    {
+      "url": "https://vocaliza.github.io/skins-valenced/index.json",
+      "source": "github.com/vocaliza/skins-valenced",
+      "discord": "",
+      "badges": ["Customization", "Profile"]
+    },
+    {
+      "url": "https://fractal420.github.io/Fractal42O-Plugins-for-Valenced/",
+      "source": "https://github.com/Fractal420/Fractal42O-Plugins-for-Valenced",
+      "discord": "672872979658571818",
+      "badges": ["Customization", "Productivity"]
     }
   ]
 }
