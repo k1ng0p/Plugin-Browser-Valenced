@@ -10,7 +10,7 @@
       "author": "k1ng_op <641266820187160576> (https://github.com/k1ng0p \"GitHub\")",
       "icon": "ic_browse_channel",
       "channels": {
-        "latest": "2.1.0"
+        "latest": "2.2.0"
       },
       "versions": {
         "1.5.7": {
@@ -238,6 +238,19 @@
           "url": "https://k1ng0p.github.io/Plugin-Browser-Valenced/pool/k1ngop.repository-browser@2.1.0.zip",
           "sha256": "1c3e0ca10cdee3d350412934d63cea5e34f985948f10e2b16e516894211f3ec8",
           "size": 55112,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "2.2.0": {
+          "url": "https://k1ng0p.github.io/Plugin-Browser-Valenced/pool/k1ngop.repository-browser@2.2.0.zip",
+          "sha256": "637aff92a2e1a5c7a96b5a3540325e5ac3f78b7fe6d00df0f3662d4e55ee11da",
+          "size": 52889,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
