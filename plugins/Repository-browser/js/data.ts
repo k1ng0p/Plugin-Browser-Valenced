@@ -117,7 +117,7 @@ export const clearAlertMode = (url: string) => update(data => ({ alerts: Object.
 export const setAlertDefault = (mode: AlertMode) => save({ alertDefault: mode })
 
 // a repository's own setting wins over the default for all repositories
-export const modeOf = (data: Partial<StoreData> | undefined, url: string): AlertMode => data?.alerts?.[url] ?? data?.alertDefault ?? 'news'
+export const modeOf = (data: Partial<StoreData> | undefined, url: string): AlertMode => data?.alerts?.[url] ?? data?.alertDefault ?? 'all'
 
 export const setKindMuted = (url: string, kind: PluginKind, muted: boolean) =>
 	update(data => {
@@ -134,6 +134,20 @@ export function dismiss(kind: 'news' | 'updates', url: string, id: string) {
 		return { seen: { ...data.seen, [url]: { ...entry, [kind]: remaining } } }
 	})
 }
+
+// one write for a whole list, so clearing a section doesn't save the store once per row
+export const dismissMany = (kind: 'news' | 'updates', items: { url: string; id: string }[]) =>
+	update(data => {
+		const seen = { ...data.seen }
+		for (const { url, id } of items) {
+			const entry = seen[url]
+			if (!entry?.[kind]?.[id]) continue
+			const remaining = { ...entry[kind] }
+			delete remaining[id]
+			seen[url] = { ...entry, [kind]: remaining }
+		}
+		return { seen }
+	})
 
 export const dismissAll = (kind: 'news' | 'updates') =>
 	update(data => ({ seen: Object.fromEntries(Object.entries(data.seen).map(([url, entry]) => [url, { ...entry, [kind]: {} }])) }))

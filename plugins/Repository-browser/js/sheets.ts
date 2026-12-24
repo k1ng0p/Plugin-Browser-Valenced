@@ -565,7 +565,7 @@ function AlertDefaultSheet({ mode }: { mode: AlertMode }) {
 				h(
 					TableRadioGroup,
 					{
-						description: 'Choose what shows in the red count for plugins, themes, fonts and the other kinds. A repository can replace this from its info sheet.',
+						description: 'Choose what shows in the red count and on the tabs. A repository can replace this with its Alerts button.',
 						value: selected,
 						onChange: (value: AlertMode) => {
 							setSelected(value)
@@ -652,9 +652,9 @@ export const openRepoAlertsSheet = (props: RepoAlertsProps) => ActionSheetAction
 const openRefPicker = (props: RefPickerProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RefPickerSheet }), PICKER_SHEET, props, 'stack')
 const openRepoPicker = (props: RepoPickerProps) => ActionSheetActionCreators.openLazy(Promise.resolve({ default: RepoPickerSheet }), REPO_SHEET, props, 'stack')
 
-type SheetProps = { repo: Repo; plugin: ListedPlugin; onChange: () => void }
+type SheetProps = { repo: Repo; plugin: ListedPlugin; onChange: () => void; onRepo?: (repo: Repo) => void }
 
-function PluginSheet({ repo: initialRepo, plugin, onChange }: SheetProps) {
+function PluginSheet({ repo: initialRepo, plugin, onChange, onRepo }: SheetProps) {
 	const { View } = ReactNative
 	const { ActionSheet, Button, IconButton, Stack, TableRow, TableRowGroup, TableSwitchRow, Text } = Design
 	const { id, name } = plugin
@@ -864,6 +864,24 @@ function PluginSheet({ repo: initialRepo, plugin, onChange }: SheetProps) {
 			: undefined,
 	})
 
+	// opened from a list that doesn't show where the plugin is from, this goes to that repository
+	const goToRepo = onRepo
+		? h(
+				TableRowGroup,
+				{ hasIcons: true },
+				h(TableRow, {
+					icon: h(TableRowAssetIcon, { name: 'GlobeEarthIcon' }),
+					label: 'Go to repository',
+					subLabel: `Check ${listings.get(initialRepo.url)?.name ?? hostOf(initialRepo.url)} and its other plugins`,
+					arrow: true,
+					onPress: () => {
+						close()
+						onRepo(initialRepo)
+					},
+				}),
+			)
+		: null
+
 	const updates = installed
 		? h(
 				TableRowGroup,
@@ -946,7 +964,7 @@ function PluginSheet({ repo: initialRepo, plugin, onChange }: SheetProps) {
 			: null,
 	)
 
-	return h(ActionSheet, null, h(Stack, { spacing: 24, style: { paddingTop: 8 } }, info, actions, updates, sameElsewhere, security, advanced))
+	return h(ActionSheet, null, h(Stack, { spacing: 24, style: { paddingTop: 8 } }, info, actions, goToRepo, updates, sameElsewhere, security, advanced))
 }
 
 export function openPluginSheet(props: SheetProps) {

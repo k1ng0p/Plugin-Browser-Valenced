@@ -1,5 +1,4 @@
 import { Checkbox } from '@valenced/components'
-import { Tokens } from '@valenced/discord/common/tokens'
 import { Design } from '@valenced/discord/design'
 import { ReactNativeSafeAreaContext } from '@valenced/externals/react-native-safe-area-context'
 import { React, ReactNative } from '@valenced/react'
@@ -172,38 +171,67 @@ const SECTIONS: { id: Section; label: string; icon: string[] }[] = [
 	{ id: 'settings', label: 'Settings', icon: ['SettingsIcon'] },
 ]
 
-// Discord has no tab bar component, so this one is built from pressables
 export type TabBadge = { count: number | '!'; tone: 'alert' | 'info' | 'warn' }
 const BADGE_COLORS = { alert: '#F23F42', info: '#5865F2', warn: '#F0B232' }
 
+const BAR_SCALE = 0.8
+
+// Discord's own segmented control in its large form, the icons, the open capsule and the press feedback are all Discord's
+// the large form is tall, so it is drawn at a smaller scale, and its track is see-through, so the bar sits under the lists
 export function BottomBar({ section, badges, onSelect }: { section: Section; badges: Partial<Record<Section, TabBadge>>; onSelect: (section: Section) => void }) {
-	const { Image, Pressable, View } = ReactNative
-	const { Text } = Design
+	const { View } = ReactNative
+	const { SegmentedControl, Text, useSegmentedControlState } = Design
 	const { bottom } = ReactNativeSafeAreaContext.useSafeAreaInsets()
+	const [height, setHeight] = React.useState(0)
+	const index = SECTIONS.findIndex(item => item.id === section)
+	const items = React.useMemo(() => SECTIONS.map(item => ({ id: item.id, label: item.label, icon: icon(item.icon.find(asset) ?? 'ic_browse_channel') })), [])
+	const open = React.useRef(section)
+	open.current = section
+	const state = useSegmentedControlState({
+		items,
+		pageWidth: 0,
+		defaultIndex: index,
+		onSetActiveIndex: (next: number) => {
+			if (SECTIONS[next].id !== open.current) onSelect(SECTIONS[next].id)
+		},
+	})
+	// a section opened from somewhere else, a tile or the back button, moves the capsule too
+	React.useEffect(() => {
+		if (Math.round(state.activeIndex.value) !== index) state.setActiveIndex(index, false, true)
+	}, [index, state])
+
 	return h(
 		View,
-		{ style: { flexDirection: 'row', paddingTop: 8, paddingBottom: 8 + bottom, borderTopWidth: 1, borderTopColor: '#2F2F31' } },
-		...SECTIONS.map(item => {
-			const active = item.id === section
-			const badge = badges[item.id]
-			return h(
-				Pressable,
-				{ key: item.id, onPress: () => onSelect(item.id), accessibilityRole: 'tab', accessibilityState: { selected: active }, style: { flex: 1, alignItems: 'center', gap: 2 } },
+		{ style: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: bottom + 8 } },
+		// a transform doesn't change the layout, so this box takes the shrunk height and the control is centered in it, wide enough to fill the row once scaled
+		h(
+			View,
+			{ style: { height: height ? height * BAR_SCALE : undefined, justifyContent: 'center' } },
+			h(
+				View,
+				{ onLayout: (event: { nativeEvent: { layout: { height: number } } }) => setHeight(event.nativeEvent.layout.height), style: { width: `${100 / BAR_SCALE}%`, alignSelf: 'center', transform: [{ scale: BAR_SCALE }] } },
+				h(SegmentedControl, { state, variant: 'experimental_Large' }),
+				// the control has no badges of its own, so they sit over the middle of each equal slot
 				h(
 					View,
-					null,
-					h(Image, { source: item.icon.map(asset).find(Boolean) ?? asset('ic_browse_channel'), style: { width: 24, height: 24, tintColor: active ? Tokens.default.colors.TEXT_BRAND : '#B5BAC1' } }),
-					badge && badge.count !== 0
-						? h(
-								View,
-								{ style: { position: 'absolute', top: -4, right: -10, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: BADGE_COLORS[badge.tone] } },
-								h(Text, { variant: 'text-xs/bold', style: { color: badge.tone === 'warn' ? '#1E1F22' : '#FFFFFF', fontSize: 10 } }, typeof badge.count === 'number' && badge.count > 99 ? '99+' : String(badge.count)),
-							)
-						: null,
+					{ pointerEvents: 'none', style: { position: 'absolute', top: 6, left: 0, right: 0, flexDirection: 'row' } },
+					...SECTIONS.map(item => {
+						const badge = badges[item.id]
+						return h(
+							View,
+							{ key: item.id, style: { flex: 1, alignItems: 'center' } },
+							badge && badge.count !== 0
+								? h(
+										View,
+										{ style: { marginLeft: 28, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: BADGE_COLORS[badge.tone] } },
+										h(Text, { variant: 'text-xs/bold', style: { color: badge.tone === 'warn' ? '#1E1F22' : '#FFFFFF', fontSize: 10 } }, typeof badge.count === 'number' && badge.count > 99 ? '99+' : String(badge.count)),
+									)
+								: null,
+						)
+					}),
 				),
-				h(Text, { variant: 'text-xs/medium', color: active ? 'text-link' : 'text-muted' }, item.label),
-			)
-		}),
+			),
+		),
 	)
 }
 
@@ -225,7 +253,7 @@ export function Notice() {
 		h(
 			View,
 			{ style: { flexDirection: 'row', alignItems: 'center', gap: 8 } },
-			h(ReactNative.Image, { source: asset('WarningIcon'), style: { width: 18, height: 18, tintColor: Tokens.default.colors.TEXT_FEEDBACK_WARNING } }),
+			h(ReactNative.Image, { source: asset('WarningIcon'), style: { width: 18, height: 18, tintColor: '#F0B232' } }),
 			h(Text, { variant: 'heading-md/semibold', style: { flex: 1 } }, 'Unofficial plugins'),
 		),
 		h(Text, { variant: 'text-sm/medium', color: 'text-muted' }, 'Community plugins can run unverified code. Check the source and use them at your own risk.'),
@@ -269,7 +297,7 @@ export function ProfileCard({ id, avatar, facts, onGithub, onProfile, onCopyId }
 				{ style: { flexDirection: 'row', alignItems: 'center', gap: 14 } },
 				h(
 					View,
-					{ style: { width: 84, height: 84, borderRadius: 42, borderWidth: 2, borderColor: Tokens.default.colors.TEXT_BRAND, alignItems: 'center', justifyContent: 'center' } },
+					{ style: { width: 84, height: 84, borderRadius: 42, borderWidth: 2, borderColor: '#5865F2', alignItems: 'center', justifyContent: 'center' } },
 					h(Animated.View, { style: { transform: [{ rotate }] } }, avatar),
 				),
 				h(

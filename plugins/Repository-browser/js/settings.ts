@@ -20,6 +20,7 @@ import {
 	discordUser,
 	dismiss,
 	dismissAll,
+	dismissMany,
 	allowLarge,
 	dismissRepo,
 	freshAvatarEpoch,
@@ -295,9 +296,10 @@ function useBrowser() {
 		return { from: info.installed, to: info.available, state: pendingReload.has(plugin.id) ? 'pending' : busy ? 'busy' : 'ready', onPress: () => runUpdate([plugin.id]) }
 	}
 
-	const needle = query.trim().toLowerCase()
+	// the box shows every key at once, the lists catch up when the typing pauses
+	const needle = React.useDeferredValue(query).trim().toLowerCase()
 	const matches = (...fields: (string | undefined)[]) => !needle || fields.some(field => typeof field === 'string' && field.toLowerCase().includes(needle))
-	const pluginMatches = (plugin: ListedPlugin) => matches(plugin.name, plugin.id, plugin.description, parseAuthor(plugin.author).name)
+	const pluginMatches = (plugin: ListedPlugin) => !needle || searchText(plugin).includes(needle)
 
 	const pluginRank = (repo: Repo, plugin: ListedPlugin) => {
 		const meta = seen[repo.url]?.meta?.[plugin.id]
@@ -572,7 +574,7 @@ function useBrowser() {
 			warning: [compatibilityWarning(plugin, state?.discord, blocked.get(plugin.id)?.text), ...missingDependencies(plugin, state?.installed), installBlock(repo, plugin) && `Can't be installed: ${installBlock(repo, plugin)}`].filter(Boolean).join('\n') || undefined,
 			selectable,
 			selected: selection[plugin.id]?.repo.url === repo.url,
-			onPress: selectable ? () => toggleSelect(repo, plugin) : () => openPluginSheet({ repo, plugin, onChange: syncState }),
+			onPress: selectable ? () => toggleSelect(repo, plugin) : () => openPluginSheet({ repo, plugin, onChange: syncState, onRepo: current?.url === repo.url ? undefined : showRepo }),
 			onLongPress: selectable || (!selecting && installable) ? () => toggleSelect(repo, plugin) : undefined,
 		})
 	}
@@ -815,11 +817,12 @@ const pluralKind = (tab: PluginKind, count: number) => `${count} ${count === 1 ?
 // a repository only adds what its notification setting asks for
 const listens = (mode: AlertMode, type: 'news' | 'updates') => mode === 'all' || mode === (type === 'news' ? 'news' : 'updates')
 
-function feedItems(b: Ctx, tab: PluginKind, type: 'news' | 'updates'): FeedItem[] {
+// anyMode lists everything that changed, for the screens that only inform and never raise a count
+function feedItems(b: Ctx, tab: PluginKind, type: 'news' | 'updates', anyMode = false): FeedItem[] {
 	const store = readStore()
 	const seen = store.seen
 	return catalog
-		.filter(repo => listens(modeOf(store, repo.url), type))
+		.filter(repo => anyMode || listens(modeOf(store, repo.url), type))
 		.flatMap(repo => Object.entries<any>(seen[repo.url]?.[type] ?? {}).map(([id, value]) => ({ repo, id, value, at: type === 'news' ? (value as number) : value.at })))
 		.flatMap(item => {
 			const plugin = listings.get(item.repo.url)?.plugins.find(listed => listed.id === item.id)
@@ -932,19 +935,31 @@ const listedName = (id: string) =>
 		.flatMap(repo => listings.get(repo.url)?.plugins ?? [])
 		.find(plugin => plugin.id === id)?.name ?? id
 
+const searchTexts = new WeakMap<ListedPlugin, string>()
+
+// what a search looks in, lowercased once for each plugin and not on every key
+function searchText(plugin: ListedPlugin) {
+	let text = searchTexts.get(plugin)
+	if (text === undefined) {
+		text = [plugin.name, plugin.id, plugin.description, parseAuthor(plugin.author).name].filter(Boolean).join('\n').toLowerCase()
+		searchTexts.set(plugin, text)
+	}
+	return text
+}
+
 // a repository counts as new for a day after it joined the list
 const isFresh = (b: Ctx, repo: Repo) => Date.now() - (b.newRepos[repo.url] ?? 0) < DAY
 const freshRepos = (b: Ctx) => catalog.filter(repo => isFresh(b, repo))
 
 // new or recently updated plugins that repositories announced and the user hasn't dismissed
-const feedCount = (feed: Feed, type: 'news' | 'updates') => KINDS.reduce((sum, item) => sum + feed[type][item.id].length, 0)
+const newCount = (feed: Feed) => KINDS.reduce((sum, item) => sum + feed.news[item.id].length, 0)
 
-type Feed = Record<'news' | 'updates', Record<PluginKind, FeedItem[]>>
+type Feed = Record<'news' | 'updates' | 'recent', Record<PluginKind, FeedItem[]>>
 
 // every kind's new and updated items, worked out once per render and shared by the pages
 const feedByKind = (b: Ctx) => {
-	const of = (type: 'news' | 'updates') => Object.fromEntries(KINDS.map(item => [item.id, feedItems(b, item.id, type)]))
-	return { news: of('news'), updates: of('updates') } as Feed
+	const of = (type: 'news' | 'updates', anyMode = false) => Object.fromEntries(KINDS.map(item => [item.id, feedItems(b, item.id, type, anyMode)]))
+	return { news: of('news'), updates: of('updates'), recent: of('updates', true) } as Feed
 }
 
 // installed plugins with a newer version listed that aren't waiting on a reload
@@ -998,21 +1013,12 @@ function MainPage(b: Ctx, tab: PluginKind, feed: Feed) {
 		{ key: 'builtin', title: 'Built in', list: sorted.filter(repo => repo.builtIn) },
 	].filter(section => section.list.length)
 	const repos = sections.flatMap(section => section.list)
-	// long lists are cut so a tab opens fast, the rest comes with Show more
-	let room = b.limit
-	const visibleSections = sections.map(section => {
-		const list = section.list.slice(0, Math.max(0, room))
-		room -= list.length
-		return { ...section, list }
-	}).filter(section => section.list.length)
-
 	return [
 		newRow(b, feed),
 		b.sortNote(repos.map(b.repoRank)),
 		catalog.length ? null : emptyList(b),
 		catalog.length && !repos.length ? h(Text, { key: 'nokind', variant: 'text-md/medium', color: 'text-muted' }, `No ${kindInfoOf(tab).plural} in the listed repositories yet.`) : null,
-		...visibleSections.map(section => h(TableRowGroup, { key: section.key, title: section.title }, section.list.map((repo, index) => repoRow(b, repo, tab, { start: index === 0, end: index === section.list.length - 1 })))),
-		b.moreButton(repos.length),
+		...sections.map(section => h(TableRowGroup, { key: section.key, title: section.title }, section.list.map((repo, index) => repoRow(b, repo, tab, { start: index === 0, end: index === section.list.length - 1 })))),
 	]
 }
 
@@ -1198,7 +1204,7 @@ function SettingsPage(b: Ctx) {
 		h(
 			TableRowGroup,
 			{ key: 'notifications', hasIcons: true, title: 'Notifications' },
-			h(TableRow, { label: 'Notifications', subLabel: `${ALERT_MODES[b.alertDefault]}. A repository can replace this from its info sheet.`, icon: icon('BellIcon'), arrow: true, onPress: () => openAlertDefaultSheet(b.alertDefault) }),
+			h(TableRow, { label: 'Notifications', subLabel: `${ALERT_MODES[b.alertDefault]}. A repository can replace this with its Alerts button.`, icon: icon('BellIcon'), arrow: true, onPress: () => openAlertDefaultSheet(b.alertDefault) }),
 		),
 		h(
 			TableRowGroup,
@@ -1267,7 +1273,7 @@ function newRow(b: Ctx, feed: Feed) {
 					onRepo: b.showRepo,
 					onItem: item => {
 						dismiss('news', item.repo.url, item.plugin.id)
-						openPluginSheet({ repo: item.repo, plugin: item.plugin, onChange: b.syncState })
+						openPluginSheet({ repo: item.repo, plugin: item.plugin, onChange: b.syncState, onRepo: b.showRepo })
 					},
 					onClear: clear,
 				}),
@@ -1366,40 +1372,49 @@ function InstalledPage(b: Ctx) {
 	]
 }
 
-// plugins that were updated lately, newest first, cleared with the button
-function updatedGroup(b: Ctx, feed: Feed) {
+// what changed in the last day, newest first: what you installed comes first and has its own Clear, the rest is only there to browse
+function updatedGroups(b: Ctx, feed: Feed) {
 	const { Button, TableRow, TableRowGroup, Text } = Design
-	const list = KINDS.flatMap(item => feed.updates[item.id]).sort((x, y) => y.at - x.at)
-	if (!list.length) return null
+	const list = KINDS.flatMap(item => feed.recent[item.id]).sort((x, y) => y.at - x.at)
+	const mine = list.filter(entry => b.state?.installed.has(entry.plugin.id))
+	const others = list.filter(entry => !b.state?.installed.has(entry.plugin.id))
 
-	return h(
-		ReactNative.View,
-		{ key: 'updated', style: { gap: 8 } },
-		h(
-			ReactNative.View,
-			{ style: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' } },
-			h(Text, { variant: 'text-md/semibold', color: 'text-muted' }, 'Recently updated'),
-			h(Button, { text: 'Clear', size: 'sm', variant: 'tertiary', onPress: () => dismissAll('updates') }),
-		),
-		h(
-			TableRowGroup,
-			null,
-			list.map(entry =>
-				h(TableRow, {
-					key: `${entry.repo.url}#${entry.plugin.id}`,
-					icon: icon(entry.plugin.icon, 'PuzzlePieceIcon'),
-					label: entry.plugin.name,
-					subLabel: `Updated in ${b.repoName(entry.repo)}\n${entry.from} to ${entry.to} \u2022 ${ago(entry.at)}`,
-					subLabelLineClamp: 3,
-					arrow: true,
-					onPress: () => {
-						dismiss('updates', entry.repo.url, entry.plugin.id)
-						openPluginSheet({ repo: entry.repo, plugin: entry.plugin, onChange: b.syncState })
-					},
-				}),
-			),
-		),
-	)
+	const section = (key: string, title: string, items: FeedItem[], clear?: () => void) =>
+		items.length
+			? h(
+					ReactNative.View,
+					{ key, style: { gap: 8 } },
+					h(
+						ReactNative.View,
+						{ style: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' } },
+						h(Text, { variant: 'text-md/semibold', color: 'text-muted' }, title),
+						clear ? h(Button, { text: 'Clear all', size: 'sm', variant: 'tertiary', onPress: clear }) : null,
+					),
+					h(
+						TableRowGroup,
+						null,
+						items.map(entry =>
+							h(TableRow, {
+								key: `${entry.repo.url}#${entry.plugin.id}`,
+								icon: icon(entry.plugin.icon, 'PuzzlePieceIcon'),
+								label: entry.plugin.name,
+								subLabel: `Updated in ${b.repoName(entry.repo)}\n${entry.from} to ${entry.to} \u2022 ${ago(entry.at)}`,
+								subLabelLineClamp: 3,
+								arrow: true,
+								onPress: () => {
+									dismiss('updates', entry.repo.url, entry.plugin.id)
+									openPluginSheet({ repo: entry.repo, plugin: entry.plugin, onChange: b.syncState, onRepo: b.showRepo })
+								},
+							}),
+						),
+					),
+				)
+			: null
+
+	return [
+		section('mine', 'Installed, updated recently', mine, () => dismissMany('updates', mine.map(entry => ({ url: entry.repo.url, id: entry.plugin.id })))),
+		section('others', 'Recently updated', others),
+	]
 }
 
 // what the What's new sheet lists, new repositories are kept for a day like recently added ones
@@ -1429,7 +1444,7 @@ function UpdatesPage(b: Ctx, feed: Feed) {
 					h(Text, { variant: 'text-md/medium', color: 'text-muted' }, 'Everything you installed is up to date.'),
 					h(Button, { text: 'Check again', variant: 'secondary', icon: asset('RetryIcon'), loading: b.refreshing, disabled: b.refreshing, onPress: b.refreshAll }),
 				),
-		updatedGroup(b, feed),
+		...updatedGroups(b, feed),
 	]
 }
 
@@ -1493,8 +1508,8 @@ export function Browser() {
 
 	// each tab flags what needs a look
 	const updates = updateCount(b)
-	const fresh = feedCount(feed, 'news') + freshRepos(b).length
-	const updated = updates + feedCount(feed, 'updates')
+	const fresh = newCount(feed) + freshRepos(b).length
+	const updated = updates + KINDS.reduce((sum, item) => sum + feed.updates[item.id].filter(entry => b.state?.installed.has(entry.plugin.id)).length, 0)
 	const reloads = reloadNeeded(b).length
 	const tabBadges: Partial<Record<Section, TabBadge>> = {
 		browse: fresh ? { count: fresh, tone: 'info' } : undefined,

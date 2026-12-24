@@ -91,16 +91,16 @@ export type InstalledSortKey = keyof typeof INSTALLED_SORTS
 
 export const ALERT_DETAILS: Record<AlertMode | 'default', { description: string; icon: string }> = {
 	default: { description: 'Follows the setting for all repositories', icon: 'SettingsIcon' },
-	all: { description: 'New plugins, themes and fonts, plus recently updated ones', icon: 'BellIcon' },
-	news: { description: 'Only newly added plugins, themes and fonts', icon: 'PlusLargeIcon' },
-	updates: { description: 'Only plugins, themes and fonts updated recently', icon: 'ClockIcon' },
+	all: { description: 'Updates to what you installed, plus every new plugin, theme, icon pack and font', icon: 'BellIcon' },
+	news: { description: 'Only newly added plugins, themes, icon packs and fonts', icon: 'PlusLargeIcon' },
+	updates: { description: 'Only updates to plugins, themes, icon packs and fonts you installed', icon: 'ClockIcon' },
 	off: { description: 'Nothing shows up', icon: 'BellSlashIcon' },
 }
 
 export const ALERT_MODES: Record<AlertMode, string> = {
-	all: 'Recently updated & new',
+	all: 'Installed updates & new',
 	news: 'New only',
-	updates: 'Recently updated only',
+	updates: 'Installed updates only',
 	off: 'Off',
 }
 
@@ -124,7 +124,7 @@ export const OWNER_REPO: Repo = {
 	url: slash('https://k1ng0p.github.io/Valenced-Plugins-by-k1ng0p/'),
 	source: 'https://github.com/k1ng0p/Valenced-Plugins-by-k1ng0p',
 	discord: OWNER_ID,
-	badges: ['Plugin Browser Author', 'Trusted', 'Chat', 'Profile' ],
+	badges: ['Plugin Browser Author', 'Trusted'],
 }
 export const SOURCE_URL = 'https://github.com/k1ng0p/Plugin-Browser-Valenced'
 
