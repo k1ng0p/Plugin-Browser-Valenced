@@ -44,6 +44,10 @@ export function relatedOf(repoUrl: string, plugin: ListedPlugin) {
 const pending = new Map<string, { repo: Repo; plugin: ListedPlugin }>()
 let drain: ReturnType<typeof setTimeout> | undefined
 let announce: (() => void) | undefined
+let ready = 0
+
+// changes whenever more badges have been worked out, so rows that are kept between renders know to look again
+export const badgesVersion = () => ready
 
 // the screen that wants to be told when badges are ready, it drops them again when it closes
 export function onBadgesReady(callback?: () => void) {
@@ -64,7 +68,10 @@ function drainBadges() {
 		relatedOf(item.repo.url, item.plugin)
 	}
 	if (pending.size) drain = setTimeout(drainBadges, 0)
-	else announce?.()
+	else {
+		ready++
+		announce?.()
+	}
 }
 
 // what a plugin card shows when it is on other repositories or has a look-alike, nothing until it has been worked out

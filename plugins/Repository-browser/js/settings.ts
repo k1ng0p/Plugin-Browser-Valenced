@@ -5,13 +5,13 @@ import { ReactNavigationNative } from '@valenced/externals/react-navigation'
 import { React, ReactNative } from '@valenced/react'
 import { openWhatsNewSheet } from './whats-new-sheet'
 import type { NewItem } from './whats-new-sheet'
-import { BottomBar, Badge, NEW_KIND_TONES, NEW_REPO_TONE, NoteBanner, Notice, OverviewGrid, PluginCard, ProfileCard, RepoAvatar, RepoBadges, TipNote } from './components'
+import { FloatingNav, Badge, COPY_TONES, NEW_KIND_TONES, NEW_REPO_TONE, NoteBanner, Notice, OverviewGrid, PluginCard, ProfileCard, RepoAvatar, RepoBadges, TipNote } from './components'
 import type { Section, TabBadge } from './components'
 import { allVerdict, lastAllScan, lastScan, scanAllRepositories, scanRepository, VERDICTS } from './scan'
-import { duplicateBadge, onBadgesReady } from './duplicates-sheet'
+import { badgesVersion, duplicateBadge, onBadgesReady } from './duplicates-sheet'
 import { openOverlapSheet } from './overlaps'
 import { openAllScanSheet, openScanSheet } from './scan-sheet'
-import { openAlertDefaultSheet, openHiddenSheet, openRepoActionsSheet, openBulkInstallSheet, openAboutSheet, openRepoAlertsSheet, openBulkUninstallSheet, openPluginSheet } from './sheets'
+import { openAlertDefaultSheet, openHiddenSheet, openRepoActionsSheet, openBulkInstallSheet, openAboutSheet, openRepoAlertsSheet, openBulkUninstallSheet, openPluginSheet, WarningNote } from './sheets'
 import type { CardUpdate } from './components'
 import {
 	catalog,
@@ -553,6 +553,8 @@ function useBrowser() {
 		})
 	}
 
+	const warningFor = (repo: Repo, plugin: ListedPlugin) => [compatibilityWarning(plugin, state?.discord, blocked.get(plugin.id)?.text), ...missingDependencies(plugin, state?.installed), installBlock(repo, plugin) && `Can't be installed: ${installBlock(repo, plugin)}`].filter(Boolean).join('\n') || undefined
+
 	const pluginCard = (repo: Repo, plugin: ListedPlugin, fromSearch = false) => {
 		const installed = state?.installed.has(plugin.id) ?? false
 		const installedInfo = state?.installed.get(plugin.id)
@@ -571,7 +573,7 @@ function useBrowser() {
 			actions: pluginActions(repo, plugin, fromSearch),
 			copies: duplicateBadge(repo, plugin),
 			update: updateFor(repo, plugin),
-			warning: [compatibilityWarning(plugin, state?.discord, blocked.get(plugin.id)?.text), ...missingDependencies(plugin, state?.installed), installBlock(repo, plugin) && `Can't be installed: ${installBlock(repo, plugin)}`].filter(Boolean).join('\n') || undefined,
+			warning: warningFor(repo, plugin),
 			selectable,
 			selected: selection[plugin.id]?.repo.url === repo.url,
 			onPress: selectable ? () => toggleSelect(repo, plugin) : () => openPluginSheet({ repo, plugin, onChange: syncState, onRepo: current?.url === repo.url ? undefined : showRepo }),
@@ -766,6 +768,7 @@ function useBrowser() {
 		note: data?.remote?.note ?? null,
 		section,
 		setSection,
+		data,
 		installedSort,
 		installedAt: data?.installedAt ?? {},
 		openAbout,
@@ -804,6 +807,7 @@ function useBrowser() {
 		repoRank,
 		sortPlugins,
 		pluginCard,
+		warningFor,
 		moreButton,
 		controls,
 		sortNote,
@@ -853,6 +857,104 @@ function scanAllRow(b: Ctx) {
 		arrow: !busy,
 		onPress: busy ? b.cancelScan : b.scan ? undefined : b.openScanAll,
 	})
+}
+
+// what a long list draws, one entry for each block so the list can leave out the ones that are off screen
+type ListItem = { key: string; element: unknown; gap: number }
+
+// a row is drawn again only when what it shows has changed, the screen around it re-renders often while repositories load
+const Row = React.memo(
+	({ render }: { render: () => ReturnType<typeof h>; sig: string }) => render(),
+	(previous, next) => previous.sig === next.sig,
+)
+
+type SearchEntry = { repo: Repo; plugin: ListedPlugin; text: string }
+let searchIndex: { key: string; entries: SearchEntry[] } | undefined
+let lastSearch: { key: string; needle: string; hits: SearchEntry[] } | undefined
+
+const indexKey = () => `${listings.version}:${catalog.length}`
+
+// every listed plugin with its lowercase text, built when a listing changes and not on every search
+function searchEntries() {
+	const key = indexKey()
+	if (searchIndex?.key !== key) searchIndex = { key, entries: catalog.flatMap(repo => (listings.get(repo.url)?.plugins ?? []).map(plugin => ({ repo, plugin, text: searchText(plugin) }))) }
+	return searchIndex.entries
+}
+
+// a longer search can only match what the shorter one matched, so it filters that list and not every plugin
+function searchHits(needle: string) {
+	const key = indexKey()
+	const base = lastSearch?.key === key && needle.startsWith(lastSearch.needle) ? lastSearch.hits : searchEntries()
+	const hits = base.filter(entry => entry.text.includes(needle))
+	lastSearch = { key, needle, hits }
+	return hits
+}
+
+// names that start with the search come first, then names that contain it, then the rest
+function byNameMatch(hits: SearchEntry[], needle: string) {
+	const rank = (entry: SearchEntry) => {
+		const name = entry.plugin.name.toLowerCase()
+		return name.startsWith(needle) ? 0 : name.includes(needle) ? 1 : 2
+	}
+	return [...hits].sort((x, y) => rank(x) - rank(y))
+}
+
+// a search result is one light row with the same badges as the card, the full card is a tap away in the plugin sheet
+function pluginRow(b: Ctx, repo: Repo, plugin: ListedPlugin, edge: { start: boolean; end: boolean }) {
+	const { Pressable, View } = ReactNative
+	const { TableRow, Text } = Design
+	const installed = !!b.state?.installed.has(plugin.id)
+	const sig = [repo.url, plugin.id, plugin.name, plugin.version, plugin.description, plugin.icon, installed, b.state?.installed.size, b.kind, edge.start, edge.end, badgesVersion()].join('|')
+	return h(Row, {
+		key: `${repo.url}#${plugin.id}`,
+		sig,
+		// the badges are looked up here, so only the rows that are drawn ask for them
+		render: () => {
+			const copies = duplicateBadge(repo, plugin)
+			const warning = b.warningFor(repo, plugin)
+			const line = `${b.repoName(repo)}${plugin.version ? ` \u2022 ${plugin.version}` : ''}${installed ? ' \u2022 Installed' : ''}${plugin.description ? `\n${plugin.description}` : ''}`
+			return h(TableRow, {
+				icon: icon(plugin.icon, 'PuzzlePieceIcon'),
+				label: plugin.name,
+				subLabel: h(
+					View,
+					null,
+					h(Text, { variant: 'text-sm/medium', color: 'text-muted', numberOfLines: 2 }, line),
+					copies ? h(Pressable, { onPress: copies.onPress, style: { alignSelf: 'flex-start', marginTop: 4 } }, h(Badge, { label: copies.label, tone: COPY_TONES[copies.kind] })) : null,
+					warning ? h(WarningNote, { text: warning }) : null,
+				),
+				arrow: true,
+				onPress: () => openPluginSheet({ repo, plugin, onChange: b.syncState, onRepo: b.showRepo }),
+				...edge,
+			})
+		},
+	})
+}
+
+// the repository row with the signature of everything it draws, so it can be skipped when none of that changed
+function repoRowMemo(b: Ctx, repo: Repo, tab: PluginKind | undefined, edge: { start: boolean; end: boolean }) {
+	const listing = listings.get(repo.url)
+	const sig = [
+		repo.url,
+		tab,
+		b.kind,
+		b.epoch,
+		edge.start,
+		edge.end,
+		b.retrying === repo.url,
+		b.isPinned(repo),
+		b.addedRepo(repo.url)?.enabled,
+		isFresh(b, repo),
+		modeOf(b.data, repo.url),
+		b.alertDefault,
+		(repo.badges ?? []).join(','),
+		listing ? `${listing.at}:${listing.plugins.length}:${listing.err ?? ''}:${listing.stale ?? ''}:${listing.saved ?? ''}:${listing.name}:${listing.description ?? ''}` : '-',
+	].join('|')
+	return h(Row, { key: repo.url, sig, render: () => repoRow(b, repo, tab, edge) })
+}
+
+function groupTitle(title: string) {
+	return h(Design.Text, { key: title, variant: 'text-sm/semibold', color: 'text-muted', style: { paddingHorizontal: 4 } }, title)
 }
 
 function repoRow(b: Ctx, repo: Repo, tab?: PluginKind, edge?: { start: boolean; end: boolean }) {
@@ -993,8 +1095,8 @@ function reloadRow(b: Ctx) {
 	)
 }
 
-function MainPage(b: Ctx, tab: PluginKind, feed: Feed) {
-	const { TableRowGroup, Text } = Design
+function MainPage(b: Ctx, tab: PluginKind, feed: Feed): ListItem[] {
+	const { Text } = Design
 	const { sort } = b
 
 	// a repository stays visible while it loads or fails so it can be retried
@@ -1013,35 +1115,41 @@ function MainPage(b: Ctx, tab: PluginKind, feed: Feed) {
 		{ key: 'builtin', title: 'Built in', list: sorted.filter(repo => repo.builtIn) },
 	].filter(section => section.list.length)
 	const repos = sections.flatMap(section => section.list)
-	return [
-		newRow(b, feed),
-		b.sortNote(repos.map(b.repoRank)),
-		catalog.length ? null : emptyList(b),
-		catalog.length && !repos.length ? h(Text, { key: 'nokind', variant: 'text-md/medium', color: 'text-muted' }, `No ${kindInfoOf(tab).plural} in the listed repositories yet.`) : null,
-		...sections.map(section => h(TableRowGroup, { key: section.key, title: section.title }, section.list.map((repo, index) => repoRow(b, repo, tab, { start: index === 0, end: index === section.list.length - 1 })))),
-	]
+	const items: ListItem[] = []
+	const add = (key: string, element: unknown, gap = 16) => {
+		if (element) items.push({ key, element, gap })
+	}
+	add('new', newRow(b, feed))
+	add('sort', b.sortNote(repos.map(b.repoRank)))
+	if (!catalog.length) add('empty', emptyList(b))
+	if (catalog.length && !repos.length) add('nokind', h(Text, { variant: 'text-md/medium', color: 'text-muted' }, `No ${kindInfoOf(tab).plural} in the listed repositories yet.`))
+	for (const section of sections) {
+		add(`title:${section.key}`, groupTitle(section.title))
+		section.list.forEach((repo, index) => add(repo.url, repoRowMemo(b, repo, tab, { start: index === 0, end: index === section.list.length - 1 }), index === 0 ? 8 : 0))
+	}
+	return items
 }
 
 // search looks through every kind, so it replaces the tabs while there is a query
-function SearchPage(b: Ctx) {
-	const { Stack, TableRowGroup, Text } = Design
-	const hits = b.sortPlugins(catalog.flatMap(repo => (listings.get(repo.url)?.plugins ?? []).filter(plugin => b.pluginMatches(plugin)).map(plugin => ({ repo, plugin }))))
+function SearchPage(b: Ctx): ListItem[] {
+	const { Text } = Design
+	const found = searchHits(b.needle)
+	const hits = b.sortPlugins(b.sort === 'default' ? byNameMatch(found, b.needle) : found)
 	const repos = catalog.filter(repo => b.matches(b.repoName(repo), listings.get(repo.url)?.description, repo.url))
-	if (!hits.length && !repos.length) return [b.noMatches()]
+	if (!hits.length && !repos.length) return [{ key: 'none', element: b.noMatches(), gap: 0 }]
 
-	return [
-		b.sortNote(hits.map(hit => b.pluginRank(hit.repo, hit.plugin))),
-		hits.length
-			? h(
-					Stack,
-					{ key: 'hits', spacing: 12 },
-					h(Text, { variant: 'text-md/semibold', color: 'text-muted' }, `${hits.length} found`),
-					...hits.slice(0, b.limit).map(hit => b.pluginCard(hit.repo, hit.plugin, true)),
-					b.moreButton(hits.length),
-				)
-			: null,
-		repos.length ? h(TableRowGroup, { key: 'repos', title: 'Repositories' }, repos.map((repo, index) => repoRow(b, repo, undefined, { start: index === 0, end: index === repos.length - 1 }))) : null,
-	]
+	const items: ListItem[] = []
+	const sortNote = b.sortNote(hits.map(hit => b.pluginRank(hit.repo, hit.plugin)))
+	if (sortNote) items.push({ key: 'sort', element: sortNote, gap: 0 })
+	if (hits.length) {
+		items.push({ key: 'found', element: h(Text, { variant: 'text-md/semibold', color: 'text-muted' }, `${hits.length} found`), gap: 16 })
+		hits.forEach((hit, index) => items.push({ key: `${hit.repo.url}#${hit.plugin.id}`, element: pluginRow(b, hit.repo, hit.plugin, { start: index === 0, end: index === hits.length - 1 }), gap: index === 0 ? 8 : 0 }))
+	}
+	if (repos.length) {
+		items.push({ key: 'title:repos', element: groupTitle('Repositories'), gap: 16 })
+		repos.forEach((repo, index) => items.push({ key: `repo:${repo.url}`, element: repoRowMemo(b, repo, undefined, { start: index === 0, end: index === repos.length - 1 }), gap: index === 0 ? 8 : 0 }))
+	}
+	return items
 }
 
 // the first icon name Discord knows is used
@@ -1334,8 +1442,8 @@ function HomePage(b: Ctx) {
 	]
 }
 
-function InstalledPage(b: Ctx) {
-	const { Stack, TableRow, TableRowGroup, Text } = Design
+function InstalledPage(b: Ctx): ListItem[] {
+	const { TableRow, Text } = Design
 	const ids = [...(b.state?.installed.keys() ?? [])]
 	const found: Hit[] = []
 	const unlisted: string[] = []
@@ -1350,26 +1458,18 @@ function InstalledPage(b: Ctx) {
 		else unlisted.push(id)
 	}
 	const shown = found.filter(hit => b.pluginMatches(hit.plugin)).sort((x, y) => (b.installedSort === 'recent' ? (b.installedAt[y.plugin.id] ?? 0) - (b.installedAt[x.plugin.id] ?? 0) : 0) || x.plugin.name.localeCompare(y.plugin.name))
-	if (!b.state) return [h(Text, { key: 'wait', variant: 'text-md/medium', color: 'text-muted' }, 'Loading installed plugins...')]
-	if (!ids.length) return [h(Text, { key: 'none', variant: 'text-md/medium', color: 'text-muted' }, 'Nothing is installed yet. Open Browse to find plugins.')]
-	if (b.needle && !shown.length) return [b.noMatches()]
+	const only = (key: string, element: unknown): ListItem[] => [{ key, element, gap: 0 }]
+	if (!b.state) return only('wait', h(Text, { variant: 'text-md/medium', color: 'text-muted' }, 'Loading installed plugins...'))
+	if (!ids.length) return only('none', h(Text, { variant: 'text-md/medium', color: 'text-muted' }, 'Nothing is installed yet. Open Browse to find plugins.'))
+	if (b.needle && !shown.length) return only('nomatch', b.noMatches())
 
-	return [
-		h(
-			Stack,
-			{ key: 'installed', spacing: 12 },
-			h(Text, { variant: 'text-md/semibold', color: 'text-muted' }, `${shown.length} installed`),
-			...shown.slice(0, b.limit).map(hit => b.pluginCard(hit.repo, hit.plugin)),
-			b.moreButton(shown.length),
-		),
-		!b.needle && unlisted.length
-			? h(
-					TableRowGroup,
-					{ key: 'unlisted', title: 'Not in a listed repository' },
-					unlisted.map(id => h(TableRow, { key: id, label: id, subLabel: b.state?.installed.get(id)?.version, icon: icon('PuzzlePieceIcon') })),
-				)
-			: null,
-	]
+	const items: ListItem[] = [{ key: 'count', element: h(Text, { variant: 'text-md/semibold', color: 'text-muted' }, `${shown.length} installed`), gap: 0 }]
+	for (const hit of shown) items.push({ key: `${hit.repo.url}#${hit.plugin.id}`, element: b.pluginCard(hit.repo, hit.plugin), gap: 12 })
+	if (!b.needle && unlisted.length) {
+		items.push({ key: 'title:unlisted', element: groupTitle('Not in a listed repository'), gap: 16 })
+		unlisted.forEach((id, index) => items.push({ key: `unlisted:${id}`, element: h(TableRow, { label: id, subLabel: b.state?.installed.get(id)?.version, icon: icon('PuzzlePieceIcon'), start: index === 0, end: index === unlisted.length - 1 }), gap: index === 0 ? 8 : 0 }))
+	}
+	return items
 }
 
 // what changed in the last day, newest first: what you installed comes first and has its own Clear, the rest is only there to browse
@@ -1452,8 +1552,25 @@ export function Browser() {
 	const { ScrollView, View } = ReactNative
 	const { SegmentedControl, SegmentedControlPages, Stack, useSegmentedControlState } = Design
 	const b = useBrowser()
-	const feed = feedByKind(b)
-	const contentStyle = { padding: 16 }
+	// worked out again only when a listing or the saved settings change
+	const feed = React.useMemo(() => feedByKind(b), [listings.version, catalog.length, b.data])
+	// the last rows have to scroll clear of the floating nav
+	const contentStyle = { padding: 16, paddingBottom: 96 + ReactNativeSafeAreaContext.useSafeAreaInsets().bottom }
+
+	// long lists draw only what is on screen and a little around it
+	const virtual = (list: ListItem[]) =>
+		h(ReactNative.FlatList, {
+			style: { flex: 1 },
+			data: list,
+			keyExtractor: (item: ListItem) => item.key,
+			renderItem: ({ item, index }: { item: ListItem; index: number }) => h(View, { style: { marginTop: index === 0 ? 0 : item.gap } }, item.element),
+			contentContainerStyle: contentStyle,
+			initialNumToRender: 12,
+			maxToRenderPerBatch: 8,
+			windowSize: 7,
+			removeClippedSubviews: true,
+			keyboardShouldPersistTaps: 'handled',
+		})
 	const [pageSize, setPageSize] = React.useState({ width: 0, height: 0 })
 	const active = Math.max(0, KINDS.findIndex(item => item.id === b.kind))
 
@@ -1478,7 +1595,7 @@ export function Browser() {
 		const kindNews = feed.news[id].length
 		const near = index === active || warm
 		// only the open tab is rebuilt on every render, the others keep what they were built with until they are opened
-		if (near && tabbed && (index === active || !builtPages.current[id])) builtPages.current[id] = h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, MainPage(b, id, feed)))
+		if (near && tabbed && (index === active || !builtPages.current[id])) builtPages.current[id] = virtual(MainPage(b, id, feed))
 		return { id, label: kindNews ? `${label} \u2022 ${kindNews}` : label, page: near ? (builtPages.current[id] ?? null) : null }
 	})
 
@@ -1494,17 +1611,33 @@ export function Browser() {
 	const pagerStyle = tabbed ? { flex: 1 } : { position: 'absolute', top: 0, left: 0, width: pageSize.width, height: pageSize.height, opacity: 0 }
 
 	const scroll = (content: unknown) => h(ScrollView, { style: { flex: 1 } }, h(Stack, { spacing: 16, style: contentStyle }, content))
+
 	const searchable = browsing || b.section === 'installed'
 	const body = {
 		home: () => scroll(HomePage(b)),
-		browse: () => (tabbed ? null : scroll(b.current ? RepoPage(b, b.current) : SearchPage(b))),
+		browse: () => (tabbed ? null : b.current ? scroll(RepoPage(b, b.current)) : virtual(SearchPage(b))),
 		settings: () => scroll(SettingsPage(b)),
 	}[b.section as 'home' | 'browse' | 'settings']?.()
 
 	// the long lists are built once, then only hidden, so coming back to them is a switch and not a rebuild
 	const kept = React.useRef<Partial<Record<'installed' | 'updates', unknown>>>({})
-	if (b.section === 'installed') kept.current.installed = scroll(InstalledPage(b))
+	if (b.section === 'installed') kept.current.installed = virtual(InstalledPage(b))
 	if (b.section === 'updates') kept.current.updates = scroll(UpdatesPage(b, feed))
+
+	// a long list that has been out of sight for a minute is let go and built again when it is opened
+	const [, release] = React.useReducer((n: number) => n + 1, 0)
+	React.useEffect(() => {
+		const timer = setTimeout(() => {
+			let dropped = false
+			for (const id of ['installed', 'updates'] as const) {
+				if (id === b.section || !kept.current[id]) continue
+				kept.current[id] = undefined
+				dropped = true
+			}
+			if (dropped) release()
+		}, 60000)
+		return () => clearTimeout(timer)
+	}, [b.section])
 
 	// each tab flags what needs a look
 	const updates = updateCount(b)
@@ -1539,6 +1672,6 @@ export function Browser() {
 		),
 		...(['installed', 'updates'] as const).map(id => (kept.current[id] ? h(View, { key: id, style: b.section === id ? { flex: 1 } : { display: 'none' } }, kept.current[id]) : null)),
 		SelectionBar(b),
-		b.selecting ? null : h(BottomBar, { section: b.section, badges: tabBadges, onSelect: b.setSection }),
+		b.selecting ? null : h(FloatingNav, { section: b.section, badges: tabBadges, onSelect: b.setSection }),
 	)
 }

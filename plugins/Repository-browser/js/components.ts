@@ -1,7 +1,9 @@
 import { Checkbox } from '@valenced/components'
+import { Tokens } from '@valenced/discord/common/tokens'
 import { Design } from '@valenced/discord/design'
 import { ReactNativeSafeAreaContext } from '@valenced/externals/react-native-safe-area-context'
 import { React, ReactNative } from '@valenced/react'
+import { proxify } from '@valenced/utils/proxy'
 import { cachedAvatar, catalog, discordUser, githubAvatar, newRepoCount, unreadCount, useStore } from './data'
 import { AVATAR_SIZE, ICON_INDENT, NOTICE, SUPPORT_NOTICE, asset, h, icon, iconSlot, inform, isRemote } from './shared'
 import { PluginByline, WarningNote } from './sheets'
@@ -174,62 +176,48 @@ const SECTIONS: { id: Section; label: string; icon: string[] }[] = [
 export type TabBadge = { count: number | '!'; tone: 'alert' | 'info' | 'warn' }
 const BADGE_COLORS = { alert: '#F23F42', info: '#5865F2', warn: '#F0B232' }
 
-const BAR_SCALE = 0.8
+// Card's own background is see-through in some themes, this one is solid
+const useNavStyles = proxify(() => Design.createStyles({ pill: { backgroundColor: Tokens.default.colors.MOBILE_KEYBOARD_PANEL_BACKGROUND } }))
 
-// Discord's own segmented control in its large form, the icons, the open capsule and the press feedback are all Discord's
-// the large form is tall, so it is drawn at a smaller scale, and its track is see-through, so the bar sits under the lists
-export function BottomBar({ section, badges, onSelect }: { section: Section; badges: Partial<Record<Section, TabBadge>>; onSelect: (section: Section) => void }) {
-	const { View } = ReactNative
-	const { SegmentedControl, Text, useSegmentedControlState } = Design
+export function FloatingNav({ section, badges, onSelect }: { section: Section; badges: Partial<Record<Section, TabBadge>>; onSelect: (section: Section) => void }) {
+	const { Pressable, View } = ReactNative
+	const { Card, Text } = Design
 	const { bottom } = ReactNativeSafeAreaContext.useSafeAreaInsets()
-	const [height, setHeight] = React.useState(0)
-	const index = SECTIONS.findIndex(item => item.id === section)
-	const items = React.useMemo(() => SECTIONS.map(item => ({ id: item.id, label: item.label, icon: icon(item.icon.find(asset) ?? 'ic_browse_channel') })), [])
-	const open = React.useRef(section)
-	open.current = section
-	const state = useSegmentedControlState({
-		items,
-		pageWidth: 0,
-		defaultIndex: index,
-		onSetActiveIndex: (next: number) => {
-			if (SECTIONS[next].id !== open.current) onSelect(SECTIONS[next].id)
-		},
-	})
-	// a section opened from somewhere else, a tile or the back button, moves the capsule too
-	React.useEffect(() => {
-		if (Math.round(state.activeIndex.value) !== index) state.setActiveIndex(index, false, true)
-	}, [index, state])
+	const styles = useNavStyles()
 
 	return h(
 		View,
-		{ style: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: bottom + 8 } },
-		// a transform doesn't change the layout, so this box takes the shrunk height and the control is centered in it, wide enough to fill the row once scaled
+		{ pointerEvents: 'box-none', style: { position: 'absolute', left: 8, right: 8, bottom: bottom + 8, alignItems: 'center' } },
 		h(
-			View,
-			{ style: { height: height ? height * BAR_SCALE : undefined, justifyContent: 'center' } },
+			Card,
+			{ border: 'strong', style: [styles.pill, { padding: 4, borderRadius: 16, elevation: 20 }] },
 			h(
 				View,
-				{ onLayout: (event: { nativeEvent: { layout: { height: number } } }) => setHeight(event.nativeEvent.layout.height), style: { width: `${100 / BAR_SCALE}%`, alignSelf: 'center', transform: [{ scale: BAR_SCALE }] } },
-				h(SegmentedControl, { state, variant: 'experimental_Large' }),
-				// the control has no badges of its own, so they sit over the middle of each equal slot
-				h(
-					View,
-					{ pointerEvents: 'none', style: { position: 'absolute', top: 6, left: 0, right: 0, flexDirection: 'row' } },
-					...SECTIONS.map(item => {
-						const badge = badges[item.id]
-						return h(
-							View,
-							{ key: item.id, style: { flex: 1, alignItems: 'center' } },
-							badge && badge.count !== 0
-								? h(
-										View,
-										{ style: { marginLeft: 28, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: BADGE_COLORS[badge.tone] } },
-										h(Text, { variant: 'text-xs/bold', style: { color: badge.tone === 'warn' ? '#1E1F22' : '#FFFFFF', fontSize: 10 } }, typeof badge.count === 'number' && badge.count > 99 ? '99+' : String(badge.count)),
-									)
-								: null,
-						)
-					}),
-				),
+				{ accessibilityRole: 'tablist', style: { flexDirection: 'row', gap: 2 } },
+				...SECTIONS.map(item => {
+					const selected = item.id === section
+					const badge = badges[item.id]
+					return h(
+						Pressable,
+						{
+							key: item.id,
+							onPress: () => !selected && onSelect(item.id),
+							accessibilityRole: 'tab',
+							accessibilityLabel: badge ? `${item.label}, ${badge.count}` : item.label,
+							accessibilityState: { selected },
+							style: { flexShrink: 1, minWidth: 56, alignItems: 'center', paddingVertical: 6, paddingHorizontal: 6, borderRadius: 12, backgroundColor: selected ? '#7f7f893d' : 'transparent' },
+						},
+						icon(item.icon.find(asset) ?? 'ic_browse_channel'),
+						h(Text, { variant: 'text-xs/semibold', color: 'text-strong', lineClamp: 1, maxFontSizeMultiplier: 1.3, style: { marginTop: 4 } }, item.label),
+						badge && badge.count !== 0
+							? h(
+									View,
+									{ style: { position: 'absolute', top: 2, right: 6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: BADGE_COLORS[badge.tone] } },
+									h(Text, { variant: 'text-xs/bold', style: { color: badge.tone === 'warn' ? '#1E1F22' : '#FFFFFF', fontSize: 10 } }, typeof badge.count === 'number' && badge.count > 99 ? '99+' : String(badge.count)),
+								)
+							: null,
+					)
+				}),
 			),
 		),
 	)
@@ -350,7 +338,7 @@ const RARITY_RARE: BadgeTone = { fill: '#15183B', border: '#4A53C0', text: '#FFF
 const RARITY_EPIC: BadgeTone = { fill: '#25153A', border: '#E255C0', text: '#FFFFFF', shape: 'diamond' }
 const RARITY_MYTHIC: BadgeTone = { fill: '#3D1A04', border: '#C78F66', text: '#F8C29C', shape: 'star' }
 // the newest copy is green, one with a newer copy elsewhere is amber, the same version and similar plugins stay quiet
-const COPY_TONES: Record<CopyKind, BadgeTone> = {
+export const COPY_TONES: Record<CopyKind, BadgeTone> = {
 	latest: { fill: '#0E2A1B', border: '#2D9D5B', text: '#FFFFFF', shape: 'circle', shapeColor: '#4ADE80' },
 	older: { fill: '#33250A', border: '#D9A441', text: '#FFFFFF', shape: 'triangle', shapeColor: '#F5B94A' },
 	same: { fill: '#1E1E20', border: '#2F2F31', text: '#FFFFFF' },

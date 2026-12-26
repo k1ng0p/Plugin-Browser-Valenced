@@ -93,8 +93,11 @@ export function update(change: (data: StoreData) => Partial<StoreData>) {
 	const job = writes.then(async () => {
 		await whenLoaded()
 		const current = readStore()
-		const next = { ...current, ...change(current) }
-		if (JSON.stringify(next) !== JSON.stringify(store.cache)) await store.set(next, true)
+		const patch = change(current)
+		// only what is being changed is compared, the whole store holds a snapshot of every repository
+		const keys = Object.keys(patch) as (keyof StoreData)[]
+		const changed = keys.length ? keys.some(key => JSON.stringify(patch[key]) !== JSON.stringify(current[key])) : JSON.stringify(current) !== JSON.stringify(store.cache)
+		if (changed) await store.set({ ...current, ...patch }, true)
 	})
 	writes = job.catch(error => reportError(error, 'save settings'))
 	return writes
@@ -373,13 +376,18 @@ export const allowLarge = (url: string) => largeAllowed.add(url)
 
 const tooLarge = () => Object.assign(new Error('Repository is too large'), { permanent: true, tooLarge: true })
 
-async function fetchIndex(url: string, attempt: number, timeout: number) {
+// the last ETag of each repository, so an unchanged one is answered with 304 and nothing to download or read
+const etags = new Map<string, string>()
+
+async function fetchIndex(url: string, attempt: number, timeout: number, conditional: boolean) {
 	const controller = new AbortController()
 	const timer = setTimeout(() => controller.abort(), timeout)
 	try {
 		// the second attempt goes without ?t= in case the host dislikes query strings
 		const target = indexUrl(url)
-		const res = await fetch(attempt === 1 ? target : `${target}${target.includes('?') ? '&' : '?'}t=${Date.now()}`, { signal: controller.signal })
+		const etag = conditional ? etags.get(url) : undefined
+		const res = await fetch(attempt === 1 ? target : `${target}${target.includes('?') ? '&' : '?'}t=${Date.now()}`, { signal: controller.signal, headers: etag ? { 'If-None-Match': etag } : undefined })
+		if (res.status === 304) return null
 		if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status, permanent: res.status < 500 && res.status !== 429 })
 		const limited = !largeAllowed.has(url)
 		if (limited && Number(res.headers.get('content-length')) > MAX_INDEX_BYTES) throw tooLarge()
@@ -387,18 +395,22 @@ async function fetchIndex(url: string, attempt: number, timeout: number) {
 		if (limited && body.length > MAX_INDEX_BYTES) throw tooLarge()
 		const json = JSON.parse(body)
 		if (!json?.plugins || typeof json.plugins !== 'object' || Array.isArray(json.plugins)) throw Object.assign(new Error('Not a Valenced repository'), { permanent: true })
+		const tag = res.headers.get('etag')
+		if (tag) etags.set(url, tag)
+		else etags.delete(url)
 		return json
 	} finally {
 		clearTimeout(timer)
 	}
 }
 
-export async function fetchRepo(url: string) {
+// null means the repository answered that nothing changed, which is only asked for when a good listing is already held
+export async function fetchRepo(url: string, conditional = false) {
 	const deadline = Date.now() + 45000
 	let lastError: any
 	for (let attempt = 0; attempt < 3; attempt++) {
 		try {
-			return await fetchIndex(url, attempt, Math.min(15000, deadline - Date.now()))
+			return await fetchIndex(url, attempt, Math.min(15000, deadline - Date.now()), conditional)
 		} catch (e: any) {
 			lastError = e
 			if (e?.permanent || Date.now() >= deadline) break
@@ -485,8 +497,18 @@ export function load(url: string) {
 	if (inProgress) return inProgress
 
 	const job = takeSlot()
-		.then(() => fetchRepo(url))
+		.then(() => {
+			const held = listings.get(url)
+			return fetchRepo(url, !!held && !held.err && !held.stale)
+		})
 		.then(json => {
+			if (!json) {
+				clearProblems(`load ${url}`)
+				const held = listings.get(url)
+				// still current, so it counts as refreshed without touching the version the rest of the app watches
+				if (held) held.at = Date.now()
+				return
+			}
 			const fresh = toListing(url, json)
 			clearProblems(`load ${url}`)
 			const previous = listings.get(url)

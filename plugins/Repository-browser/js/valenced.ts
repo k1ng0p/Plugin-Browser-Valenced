@@ -61,6 +61,18 @@ const discordOf = (plugins?: { manifest: { id: string; version: unknown } }[]) =
 
 export type InstalledPlugin = { id: string; name: string; description: string; author: string; contributors?: string[]; version: string; enabled: boolean; repo: string | null }
 
+// scanning a plugin's whole script for its settings page is only done once for each version of it
+const settingsKnown = new Map<string, boolean>()
+function hasSettings(plugin: { manifest: { id: string; version?: unknown }; script?: string }) {
+	const key = `${plugin.manifest.id}@${JSON.stringify(plugin.manifest.version)}:${plugin.script?.length ?? 0}`
+	let known = settingsKnown.get(key)
+	if (known === undefined) {
+		known = !!plugin.script?.includes('SettingsComponent')
+		settingsKnown.set(key, known)
+	}
+	return known
+}
+
 export async function readState() {
 	const envelope = await usesEnvelope()
 	const [repos, plugins, saved, slots] = await Promise.all([
@@ -82,7 +94,7 @@ export async function readState() {
 		list.push({ id: plugin.manifest.id, name: plugin.manifest.name, description: plugin.manifest.description ?? '', author: plugin.manifest.author, contributors: plugin.manifest.contributors, version: formatVersion(plugin.manifest.version), enabled: false, repo: plugin.source?.repo ?? null })
 		installed.set(plugin.manifest.id, {
 			version: formatVersion(plugin.manifest.version),
-			settings: !!plugin.script?.includes('SettingsComponent'),
+			settings: hasSettings(plugin),
 			source: plugin.source ?? null,
 		})
 	}

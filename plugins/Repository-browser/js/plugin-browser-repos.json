@@ -389,6 +389,24 @@
       "source": "https://github.com/Fractal420/Fractal42O-Plugins-for-Valenced",
       "discord": "672872979658571818",
       "badges": ["Customization", "Productivity"]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/Sheltz20/valenced-plugins/main/index.json",
+      "source": "https://github.com/Sheltz20/valenced-plugins",
+      "discord": "",
+      "badges": ["Productivity"]
+    },
+    {
+      "url": "https://abu103.github.io/valenced-quest-completer/",
+      "source": "https://github.com/Abu103/valenced-quest-completer",
+      "discord": "",
+      "badges": ["Productivity", "Profile"]
+    },
+    {
+      "url": "https://kuroanajin.github.io/kuroswitch",
+      "source": "https://github.com/Kuroanajin/kuroswitch",
+      "discord": "",
+      "badges": ["Productivity"]
     }
   ]
 }
