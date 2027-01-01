@@ -413,12 +413,6 @@
       "source": "https://github.com/shamu4life/valenced-plugins",
       "discord": "",
       "badges": ["Chat", "Notifications"]
-    },
-    {
-      "url": "https://raw.githubusercontent.com/kyninie/valenced-plugins/main/iNini.json",
-      "source": "https://github.com/kyninie/valenced-plugins",
-      "discord": "330687498797973514",
-      "badges": ["Themes"]
     }
   ]
 }
