@@ -1,76 +1,127 @@
-# Plugin Browser
+<div align="center">
 
-**Discover, install and manage plugins for Valenced — all from inside Discord.**
+# 🧩 Plugin Browser
 
-Plugin Browser is a standalone plugin for **Valenced** that turns Discord into a full plugin manager. Browse third-party repositories, search across all of them at once, install in bulk, scan for malware, and keep everything up to date — without ever leaving the app.
+### All your Valenced plugins, in one place
+
+Find, install and update plugins without leaving Discord.
+
+[**Install**](#-install) • [**Features**](#-features) • [**Screenshots**](#-screenshots) • [**Help**](#-help-and-support)
+
+</div>
 
 ---
-## 📥 Installation
 
-1. Open **Valenced** and go to **Settings → General → Plugins → Add repository**
-2. Paste the repository URL:
+## 📥 Install
 
-```bash
+1. Open **Valenced**
+2. Go to **Settings → General → Plugins → Add repository**
+3. Paste this link:
+
+```
 https://k1ng0p.github.io/Plugin-Browser-Valenced/
 ```
 
-3. Add the repository, then install **Plugin Browser**
-4. Open the Community Plugins page — Plugin Browser now manages everything from there
+4. Install **Plugin Browser**
+5. Open the Community Plugins page. Done! 🎉
+
+---
+
+## 🧭 Easy to move around
+
+A floating bar at the bottom, styled like Discord's own. A small number shows when something needs your attention.
+
+| 🏠 Home | 🧭 Browse | ✅ Installed | ⬇️ Updates | ⚙️ Settings |
+| :---: | :---: | :---: | :---: | :---: |
+| See everything at a glance | Explore repositories | Manage what you have | Get new versions | Make it yours |
+
+---
 
 ## ✨ Features
 
-### 🔍 Discovery & Search
-- **Unified plugin browser** — browse plugins, themes and icons from all added repositories in one place
-- **Global search** — search across every repository at once
-- **Repository explorer** — browse individual repositories and inspect sources directly
-- **Live counters** — real-time counts of repositories, plugins, themes, icons, installed plugins and available updates
-- **Repository badges** — instantly see repo status: `OFFICIAL`, `TRUSTED`, `DEVELOPER`, `POPULAR`, `THEMES`, `UTILITY`, `PORTS`, `PLUGIN BROWSER AUTHOR` and more
-- **Duplicate detection** — when the same plugin exists in multiple repositories, flags it (`LATEST OF 3 COPIES`, `NEWER ON <REPO>`) so you always install the right version
-- **Copy detection** — know instantly when a repository is not yet added to Valenced
+### 🔍 Find plugins
 
-### 🛡️ Security
-- **Built-in malware scanner** — statically scans plugin code for token grabbers, clipboard theft and other red flags
-- **Three scan levels:**
-  - **Per plugin** — scan any plugin before installing
-  - **Per repository** — scan an entire repository from its info sheet
-  - **Global scan** — deep-scan every plugin in every listed repository from settings
-- **Scan before installing** — automatic warning when installing from unofficial repositories
-- **Severity ratings** — findings labeled `HIGH` / `MEDIUM` / `CLEAN` with exact code locations you can tap to copy
+| Feature | What it does |
+| --- | --- |
+| **All in one** | Browse plugins, themes, icons and fonts from your repositories |
+| **Search** | Search every repository at once |
+| **Repository pages** | Open one repository and see what it offers |
+| **Live counts** | See how many repositories, plugins, installs and updates you have |
+| **Badges** | Spot Official, Trusted, Developer, Popular, Themes, Utility and Ports repositories |
+| **Not added yet** | See which repositories you still need to add |
+| **Sorting** | Sort by name, newest, recently updated or installed first |
+| **Hide** | Hide repositories you don't want to see |
 
-> ⚠️ This is a basic static check. It can miss threats, so a clean scan does not prove a plugin is safe.
+### 📦 Manage plugins
 
-### ⚡ Bulk Management
-- **Bulk install** — install multiple plugins from a repository in one tap
-- **Bulk uninstall** — remove several plugins at once
-- **Bulk enable / disable** — toggle every downloaded plugin at once (Plugin Browser and Valenced's own plugins stay on)
-- **Pin versions** — stay on a specific plugin version and skip updates
-- **One-tap updates** with haptic feedback (Android)
+| Feature | What it does |
+| --- | --- |
+| **Install many** | Pick several plugins and install them together |
+| **Uninstall many** | Remove several plugins together |
+| **All on or off** | Turn every plugin on or off in one tap. Plugin Browser and Valenced's own plugins stay on |
+| **Update all** | Update everything at once |
+| **Pin a version** | Stay on one version and skip updates |
+| **Channels** | Follow a release channel when a plugin has one |
+| **Plugin info** | Open settings, uninstall, pin, pick a channel or scan |
+| **Dependencies** | See which plugins need each other |
 
-### 🔔 Notifications & Updates
-- **Update notifications** — red count badge shows what changed in your repositories
-- **Choose what counts:**
-  - 🔔 Recently updated & new
-  - ➕ New only
-  - 🕒 Recently updated only
-  - 🔕 Off
-- Repositories can override notification behavior from their info sheet
+### 🧩 No more duplicates
 
-### 🎨 Customization
-- **Compact plugin cards** — hide author, contributors and version for a denser list
-- **Haptic feedback** toggle
-- Full plugin info sheets: settings, uninstall, pin version, channel selection and per-plugin scanning
+| Feature | What it does |
+| --- | --- |
+| **Labels** | Shows “Latest of 3 copies” or “Newer on …” so you pick the right one |
+| **Warning** | Tells you if you already have something similar |
+| **Finder** | Checks your installed plugins for duplicates |
+
+### 🛡️ Stay safe
+
+The built-in scanner reads plugin code and points out risky things, such as:
+
+- 🔑 Code that touches your login token
+- 📋 Code that reads your clipboard
+- 🪝 Hidden webhooks, Telegram bots and IP loggers
+- 🕵️ Code that hides what it does
+
+**You can scan:**
+
+- **One plugin**, before you install it
+- **One repository**, from its info page
+- **Every repository**, from Settings
+
+Results are marked **High**, **Medium** or **Clean**. Tap the code to copy what was found.
+
+You can also turn on **Scan before installing**. It checks plugins from unofficial repositories and warns you if something looks serious.
+
+> [!WARNING]
+> The scanner is a simple check and can miss things. **Clean does not mean 100% safe.**
+
+### 🔔 Notifications
+
+A red number shows what is new. You choose what counts:
+
+| Choice | You hear about |
+| --- | --- |
+| 🔔 **Installed updates & new** | Your updates and all new items |
+| ➕ **New only** | New items |
+| 🕒 **Installed updates only** | Updates to things you installed |
+| 🔕 **Off** | Nothing |
+
+Each repository can also have its own choice.
+
+### 🎨 Make it yours
+
+- **Compact cards** hide the author and version, so more fits on screen
+- **Haptic feedback** gives a small buzz on Android. You can turn it off
 
 ---
 
 ## 📸 Screenshots
 
-<!-- images sized with width to keep table neat -->
-
 | Browsing repositories | Plugin Browser overview | Settings |
 | --- | --- | --- |
 | <img src="https://github.com/user-attachments/assets/537319e4-06e2-4ba3-b26a-0748f56ad37d" width="220" /> | <img src="https://github.com/user-attachments/assets/96f9ee0a-9be8-4008-b501-55c9b47d85bc" width="220" /> | <img src="https://github.com/user-attachments/assets/83bbad6d-c51d-40a0-8eed-01afd583f863" width="220" /> |
 
-| Repository view | Plugin details | Bulk install/unistall |
+| Repository view | Plugin details | Bulk install/uninstall |
 | --- | --- | --- |
 | <img src="https://github.com/user-attachments/assets/c40c082c-ec9f-40de-adfc-653086655ff3" width="220" /> | <img src="https://github.com/user-attachments/assets/fed63890-8420-4388-89de-70d9eb012d42" width="220" /> | <img src="https://github.com/user-attachments/assets/106cecde-9c99-4ff4-868b-0a9939bdfaf5" width="220" /> |
 
@@ -80,28 +131,36 @@ https://k1ng0p.github.io/Plugin-Browser-Valenced/
 
 ---
 
-## 🛠️ Submit Your Repository
+## 🛠️ Add your repository
 
-Have a plugin repository you want listed? Message Me author on Discord (k1ng_op) — repos are added after review and can display custom badges (official, trusted, developer, popular, themes, utility, ports...).
-
-## ⚠️ Support & Server Policy
-
-> [!IMPORTANT]
-> **Do not ask for Plugin Browser support in the Valenced server.**
-
-> [!WARNING]
-> The Valenced server is focused on Valenced's centralized repository. Plugin Browser is independently maintained, is not controlled by the Valenced server team, and will not be distributed or supported through it. **Support requests there may result in moderation action, including warnings or further disciplinary measures.**
-
-**For Plugin Browser-related questions, issues, or support:**
-
-- 🐛 [Open an issue](../../issues) in this repository
-- 💬 Contact me directly on Discord (**k1ng_op**)
-
-## 📝 About & Disclaimer
-
-- **Third-party plugins are installed at your own risk**. Always review code and run the built-in scanner before installing
-- Not affiliated with, endorsed by, or supported by the Valenced server team
+Want your repository in the list? Message me on Discord: **k1ng_op**. I check each one before adding it.
 
 ---
 
-<sub>maintained by [k1ng0p](https://github.com/k1ng0p).</sub>
+## 💬 Help and support
+
+> [!IMPORTANT]
+> **Please don't ask for Plugin Browser help in the Valenced server.**
+
+> [!CAUTION]
+> Plugin Browser is made separately. The Valenced team does not run or support it. Asking there can get you a warning or other action.
+
+**Ask here instead:**
+
+- 🐛 [Open an issue](../../issues)
+- 💬 Message **k1ng_op** on Discord
+
+---
+
+## ⚠️ Good to know
+
+- Plugins from others are **used at your own risk**. Check and scan them first.
+- Plugin Browser is **not** part of, or approved by, the Valenced team.
+
+---
+
+<div align="center">
+
+Made by [**k1ng0p**](https://github.com/k1ng0p)
+
+</div>
