@@ -1,13 +1,41 @@
 import * as settings from '@valenced/discord/modules/settings'
+import { formatVersion } from '@valenced/plugins/utils'
 import { ReactNative } from '@valenced/react'
+import { Browser } from './browser'
 import { RepoCount } from './components'
 import { bindStore, checkedRecently, checkUpdates, restore } from './data'
-import { Browser } from './settings'
-import { formatVersion } from '@valenced/plugins/utils'
-import { KEY, POLL_INTERVAL, bindReporter, clearProblems, icon, reportError, setSelfVersion, watermark } from './shared'
+import {
+	bindReporter,
+	clearProblems,
+	icon,
+	KEY,
+	POLL_INTERVAL,
+	reportError,
+	setSelfVersion,
+	watermark,
+} from './shared'
 
 export default plugin({
-	jsonStorage: { load: true, default: { seen: {}, ack: 0, snaps: {}, remote: null, known: null, newRepos: {}, installedAt: {}, updatesSeen: null, alerts: {}, muted: {}, haptics: true, compact: false, warned: false, scanBeforeInstall: false, overlapWarning: true } },
+	jsonStorage: {
+		load: true,
+		default: {
+			seen: {},
+			ack: 0,
+			snaps: {},
+			remote: null,
+			known: null,
+			newRepos: {},
+			installedAt: {},
+			updatesSeen: null,
+			alerts: {},
+			muted: {},
+			haptics: true,
+			compact: false,
+			warned: false,
+			scanBeforeInstall: false,
+			overlapWarning: true,
+		},
+	},
 	SettingsComponent: Browser,
 	start({ cleanup, plugin, jsonStorage }) {
 		try {
@@ -30,22 +58,22 @@ export default plugin({
 			poll().then(() => settings.refreshSettings())
 
 			const interval = setInterval(poll, POLL_INTERVAL)
-			const appState = ReactNative.AppState.addEventListener('change', (next: string) => {
-				if (next === 'active' && !checkedRecently()) poll()
-			})
+			const appState = ReactNative.AppState.addEventListener(
+				'change',
+				(next: string) => {
+					if (next === 'active' && !checkedRecently()) poll()
+				},
+			)
 
-			// there is no way to ask whether the section exists, so add an item and drop it again
 			const valencedSectionExists = () => {
 				try {
 					settings.addSettingsItemToSection('VALENCED', items => items)()
 					return true
 				} catch {
-					// the Valenced section isn't registered yet
 					return false
 				}
 			}
 
-			// sections are laid out in registration order, ours has to go in after Valenced's own
 			const placeSection = () => {
 				if (stopped) return
 				if (!valencedSectionExists()) {
@@ -56,7 +84,11 @@ export default plugin({
 				}
 				undo.push(
 					settings.registerSettingsSection
-						? settings.registerSettingsSection(KEY, { label: 'Plugin Browser', settings: [KEY], index: 1 })
+						? settings.registerSettingsSection(KEY, {
+								label: 'Plugin Browser',
+								settings: [KEY],
+								index: 1,
+							})
 						: settings.addSettingsItemToSection('VALENCED', KEY),
 				)
 				settings.refreshSettings()
