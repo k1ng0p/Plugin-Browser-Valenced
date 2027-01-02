@@ -827,13 +827,8 @@ export function useBrowser() {
 			.filter(Boolean)
 			.join('\n') || undefined
 
-	const pluginCard = (repo: Repo, plugin: ListedPlugin, fromSearch = false) => {
+	const selectionFor = (repo: Repo, plugin: ListedPlugin) => {
 		const installed = state?.installed.has(plugin.id) ?? false
-		const installedInfo = state?.installed.get(plugin.id)
-		const version = installedInfo?.version ?? plugin.version
-		const origin = fromSearch
-			? `${kindInfoOf(kindOf(plugin, repo.kinds)).label} from ${repoName(repo)}${addedRepo(repo.url)?.enabled ? '' : ' \u2022 repository not added'}`
-			: undefined
 		const matchesMode =
 			selecting &&
 			(selectionMode === 'install'
@@ -844,6 +839,23 @@ export function useBrowser() {
 		const installable =
 			installed || !(isLegacy(plugin) || installBlock(repo, plugin))
 		const selectable = matchesMode && installable
+		return {
+			selectable,
+			selected: selection[plugin.id]?.repo.url === repo.url,
+			toggle:
+				selectable || (!selecting && installable)
+					? () => toggleSelect(repo, plugin)
+					: undefined,
+		}
+	}
+
+	const pluginCard = (repo: Repo, plugin: ListedPlugin, fromSearch = false) => {
+		const installedInfo = state?.installed.get(plugin.id)
+		const version = installedInfo?.version ?? plugin.version
+		const origin = fromSearch
+			? `${kindInfoOf(kindOf(plugin, repo.kinds)).label} from ${repoName(repo)}${addedRepo(repo.url)?.enabled ? '' : ' \u2022 repository not added'}`
+			: undefined
+		const { selectable, selected, toggle } = selectionFor(repo, plugin)
 		return h(PluginCard, {
 			key: `${repo.url}#${plugin.id}`,
 			plugin,
@@ -856,9 +868,9 @@ export function useBrowser() {
 			update: updateFor(repo, plugin),
 			warning: warningFor(repo, plugin),
 			selectable,
-			selected: selection[plugin.id]?.repo.url === repo.url,
+			selected,
 			onPress: selectable
-				? () => toggleSelect(repo, plugin)
+				? toggle!
 				: () =>
 						openPluginSheet({
 							repo,
@@ -866,10 +878,7 @@ export function useBrowser() {
 							onChange: syncState,
 							onRepo: current?.url === repo.url ? undefined : showRepo,
 						}),
-			onLongPress:
-				selectable || (!selecting && installable)
-					? () => toggleSelect(repo, plugin)
-					: undefined,
+			onLongPress: toggle,
 		})
 	}
 
@@ -959,7 +968,17 @@ export function useBrowser() {
 		}
 	}, [current?.url, installedIds, !!state, limit])
 
-	const controls = (installedList = false) => {
+	const checkMark = (checked: boolean) => () =>
+		h(
+			View,
+			{ style: { opacity: checked ? 1 : 0 } },
+			icon('CheckmarkLargeIcon', 'CheckIcon'),
+		)
+
+	const controls = (
+		installedList = false,
+		filter?: { on: boolean; toggle: () => void },
+	) => {
 		const options = installedList ? INSTALLED_SORTS : SORTS
 		const chosen = installedList ? installedSort : sort
 		const choose = (key: string) =>
@@ -987,16 +1006,24 @@ export function useBrowser() {
 			h(
 				ContextMenu,
 				{
-					title: 'Sort by',
+					title: filter ? 'Sort and filter' : 'Sort by',
 					items: [
 						Object.entries(options).map(([key, label]) => ({
 							label,
-							IconComponent:
-								key === chosen
-									? () => icon('CheckmarkLargeIcon', 'CheckIcon')
-									: undefined,
+							IconComponent: checkMark(key === chosen),
 							action: () => choose(key),
 						})),
+						...(filter
+							? [
+									[
+										{
+											label: 'Not installed only',
+											IconComponent: checkMark(filter.on),
+											action: filter.toggle,
+										},
+									],
+								]
+							: []),
 					],
 				},
 				(props: any) =>
@@ -1004,7 +1031,9 @@ export function useBrowser() {
 						...props,
 						size: 'md',
 						variant:
-							chosen !== Object.keys(options)[0] ? 'primary' : 'secondary',
+							filter?.on || chosen !== Object.keys(options)[0]
+								? 'primary'
+								: 'secondary',
 						icon: asset('FiltersHorizontalIcon'),
 					}),
 			),
@@ -1176,6 +1205,7 @@ export function useBrowser() {
 		repoRank,
 		sortPlugins,
 		pluginCard,
+		selectionFor,
 		warningFor,
 		moreButton,
 		controls,

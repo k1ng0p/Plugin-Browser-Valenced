@@ -31,6 +31,7 @@ export default plugin({
 			muted: {},
 			haptics: true,
 			compact: false,
+			exploreAll: false,
 			warned: false,
 			scanBeforeInstall: false,
 			overlapWarning: true,

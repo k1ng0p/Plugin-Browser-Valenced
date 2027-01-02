@@ -8,7 +8,7 @@ import { groupTitle } from './rows'
 import type { Hit, ListItem } from './rows'
 import type { Ctx } from './use-browser'
 
-export function SelectionBar(b: Ctx) {
+export function SelectionBar(b: Ctx, allListed: boolean) {
 	const { View } = ReactNative
 	const { Button, Card, Stack, Text } = Design
 	const { bottom } = ReactNativeSafeAreaContext.useSafeAreaInsets()
@@ -60,11 +60,13 @@ export function SelectionBar(b: Ctx) {
 							disabled: b.bulkBusy,
 							onPress: b.showList,
 						})
-					: h(
-							Text,
-							{ variant: 'text-sm/medium', color: 'text-muted' },
-							'Open another repository to add more plugins.',
-						),
+					: allListed
+						? null
+						: h(
+								Text,
+								{ variant: 'text-sm/medium', color: 'text-muted' },
+								'Open another repository to add more plugins.',
+							),
 				h(Button, {
 					text: 'Clear selection',
 					variant: 'tertiary',

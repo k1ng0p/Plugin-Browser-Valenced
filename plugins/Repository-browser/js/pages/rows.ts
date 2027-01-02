@@ -1,3 +1,4 @@
+import { Checkbox } from '@valenced/components'
 import { Design } from '@valenced/discord/design'
 import { React, ReactNative } from '@valenced/react'
 import { Badge, COPY_TONES, RepoAvatar, RepoBadges } from '../components'
@@ -61,10 +62,19 @@ export function pluginRow(
 	repo: Repo,
 	plugin: ListedPlugin,
 	edge: { start: boolean; end: boolean },
+	bulk = false,
 ) {
 	const { Pressable, View } = ReactNative
 	const { TableRow, Text } = Design
 	const installed = !!b.state?.installed.has(plugin.id)
+	const pick = bulk ? b.selectionFor(repo, plugin) : undefined
+	const open = () =>
+		openPluginSheet({
+			repo,
+			plugin,
+			onChange: b.syncState,
+			onRepo: b.showRepo,
+		})
 	const sig = [
 		repo.url,
 		plugin.id,
@@ -78,6 +88,9 @@ export function pluginRow(
 		edge.start,
 		edge.end,
 		badgesVersion(),
+		pick?.selectable,
+		pick?.selected,
+		!!pick?.toggle,
 	].join('|')
 	return h(Row, {
 		key: `${repo.url}#${plugin.id}`,
@@ -116,14 +129,12 @@ export function pluginRow(
 						: null,
 					warning ? h(WarningNote, { text: warning }) : null,
 				),
-				arrow: true,
-				onPress: () =>
-					openPluginSheet({
-						repo,
-						plugin,
-						onChange: b.syncState,
-						onRepo: b.showRepo,
-					}),
+				arrow: !pick?.selectable,
+				trailing: pick?.selectable
+					? h(Checkbox, { checked: pick.selected, onToggle: pick.toggle })
+					: undefined,
+				onPress: pick?.selectable ? pick.toggle : open,
+				onLongPress: pick?.toggle,
 				...edge,
 			})
 		},

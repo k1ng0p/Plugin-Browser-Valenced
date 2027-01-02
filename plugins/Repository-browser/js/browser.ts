@@ -2,7 +2,8 @@ import { Design } from '@valenced/discord/design'
 import { ReactNativeSafeAreaContext } from '@valenced/externals/react-native-safe-area-context'
 import { React, ReactNative } from '@valenced/react'
 import { FloatingNav } from './components'
-import { catalog, listings } from './data'
+import { catalog, listings, save } from './data'
+import { AllPage, listed } from './pages/all'
 import { MainPage } from './pages/browse'
 import { HomePage } from './pages/home'
 import { InstalledPage, SelectionBar } from './pages/installed'
@@ -35,8 +36,14 @@ export function Browser() {
 		paddingBottom: 96 + ReactNativeSafeAreaContext.useSafeAreaInsets().bottom,
 	}
 
-	const virtual = (list: ListItem[]) =>
+	const lists = React.useRef<Record<string, any>>({})
+	const keep = (key: string) => (node: unknown) => {
+		lists.current[key] = node
+	}
+
+	const virtual = (list: ListItem[], key: string) =>
 		h(ReactNative.FlatList, {
+			ref: keep(key),
 			style: { flex: 1 },
 			data: list,
 			keyExtractor: (item: ListItem) => item.key,
@@ -59,6 +66,23 @@ export function Browser() {
 		KINDS.findIndex(item => item.id === b.kind),
 	)
 
+	const [explore, setExplore] = React.useState(b.data?.exploreAll ? 1 : 0)
+	const [newOnly, setNewOnly] = React.useState(false)
+	const changeExplore = (index: number) => {
+		setExplore(index)
+		save({ exploreAll: index === 1 })
+	}
+	const exploreModes = useSegmentedControlState({
+		items: [
+			{ id: 'repos', label: 'Repositories', page: null },
+			{ id: 'all', label: 'All A–Z', page: null },
+		],
+		pageWidth: pageSize.width,
+		defaultIndex: explore,
+		onSetActiveIndex: changeExplore,
+		onPageChange: changeExplore,
+	})
+
 	const browsing = b.section === 'browse'
 	const tabbed = browsing && !b.current && !b.needle
 
@@ -77,14 +101,18 @@ export function Browser() {
 	}, [tabbed])
 
 	const items = KINDS.map(({ id, label }, index) => {
-		const kindNews = feed.news[id].length
 		const near = index === active || warm
-		if (near && tabbed && (index === active || !builtPages.current[id]))
-			builtPages.current[id] = virtual(MainPage(b, id, feed))
+		const count = listed(b, id, explore === 1 && newOnly).length
+		const page = `${explore}:${newOnly}:${id}`
+		if (near && tabbed && (index === active || !builtPages.current[page]))
+			builtPages.current[page] = virtual(
+				explore ? AllPage(b, id, feed, newOnly) : MainPage(b, id, feed),
+				page,
+			)
 		return {
 			id,
-			label: kindNews ? `${label} \u2022 ${kindNews}` : label,
-			page: near ? (builtPages.current[id] ?? null) : null,
+			label: count ? `${label} (${count})` : label,
+			page: near ? (builtPages.current[page] ?? null) : null,
 		}
 	})
 
@@ -107,32 +135,35 @@ export function Browser() {
 				opacity: 0,
 			}
 
-	const scroll = (content: unknown) =>
+	const scroll = (content: unknown, key: string) =>
 		h(
 			ScrollView,
-			{ style: { flex: 1 } },
+			{
+				ref: keep(key),
+				style: { flex: 1 },
+			},
 			h(Stack, { spacing: 16, style: contentStyle }, content),
 		)
 
 	const searchable = browsing || b.section === 'installed'
 	const body = {
-		home: () => scroll(HomePage(b)),
+		home: () => scroll(HomePage(b), 'home'),
 		browse: () =>
 			tabbed
 				? null
 				: b.current
-					? scroll(RepoPage(b, b.current))
-					: virtual(SearchPage(b)),
-		settings: () => scroll(SettingsPage(b)),
+					? scroll(RepoPage(b, b.current), 'browse')
+					: virtual(SearchPage(b), 'browse'),
+		settings: () => scroll(SettingsPage(b), 'settings'),
 	}[b.section as 'home' | 'browse' | 'settings']?.()
 
 	const kept = React.useRef<Partial<Record<'installed' | 'updates', unknown>>>(
 		{},
 	)
 	if (b.section === 'installed')
-		kept.current.installed = virtual(InstalledPage(b))
+		kept.current.installed = virtual(InstalledPage(b), 'installed')
 	if (b.section === 'updates')
-		kept.current.updates = scroll(UpdatesPage(b, feed))
+		kept.current.updates = scroll(UpdatesPage(b, feed), 'updates')
 
 	const [, release] = React.useReducer((n: number) => n + 1, 0)
 	React.useEffect(() => {
@@ -147,6 +178,14 @@ export function Browser() {
 		}, 60000)
 		return () => clearTimeout(timer)
 	}, [b.section])
+
+	const selectSection = (next: Section) => {
+		if (next !== b.section) return b.setSection(next)
+		const key = tabbed ? `${explore}:${newOnly}:${KINDS[active].id}` : next
+		const list = lists.current[key]
+		if (list?.scrollToOffset) list.scrollToOffset({ offset: 0 })
+		else list?.scrollTo({ y: 0 })
+	}
 
 	const updates = updateCount(b)
 	const fresh = newCount(feed) + freshRepos(b).length
@@ -175,7 +214,13 @@ export function Browser() {
 			? h(
 					View,
 					{ style: { paddingHorizontal: 16, paddingTop: 16, gap: 12 } },
-					b.controls(!browsing),
+					b.controls(
+						!browsing,
+						tabbed && explore === 1
+							? { on: newOnly, toggle: () => setNewOnly(!newOnly) }
+							: undefined,
+					),
+					tabbed && h(SegmentedControl, { state: exploreModes }),
 					tabbed && h(SegmentedControl, { state: tabs }),
 				)
 			: null,
@@ -211,13 +256,13 @@ export function Browser() {
 					)
 				: null,
 		),
-		SelectionBar(b),
+		SelectionBar(b, tabbed && explore === 1),
 		b.selecting
 			? null
 			: h(FloatingNav, {
 					section: b.section,
 					badges: tabBadges,
-					onSelect: b.setSection,
+					onSelect: selectSection,
 				}),
 	)
 }

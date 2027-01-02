@@ -92,7 +92,7 @@ export function MainPage(b: Ctx, tab: PluginKind, feed: Feed): ListItem[] {
 	return items
 }
 
-function newRow(b: Ctx, feed: Feed) {
+export function newRow(b: Ctx, feed: Feed) {
 	const { TableRow, TableRowGroup } = Design
 	const { repos, items } = newThings(b, feed)
 	if (!repos.length && !items.length) return null

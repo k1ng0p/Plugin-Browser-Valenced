@@ -67,6 +67,7 @@ type StoreData = {
 	muted: Record<string, PluginKind[]>
 	haptics?: boolean
 	compact?: boolean
+	exploreAll?: boolean
 	warned?: boolean
 	scanBeforeInstall?: boolean
 	overlapWarning?: boolean
@@ -123,6 +124,7 @@ export function readStore(): StoreData {
 		muted: asObject(raw.muted),
 		haptics: typeof raw.haptics === 'boolean' ? raw.haptics : undefined,
 		compact: typeof raw.compact === 'boolean' ? raw.compact : undefined,
+		exploreAll: raw.exploreAll === true,
 		warned: raw.warned === true,
 		scanBeforeInstall: raw.scanBeforeInstall === true,
 		overlapWarning: raw.overlapWarning !== false,

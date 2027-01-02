@@ -379,6 +379,12 @@
       "badges": ["Chat", "Voice"]
     },
     {
+      "url": "https://notanomix.github.io/valenced-themes/index.json",
+      "source": "https://github.com/notanomix/valenced-themes",
+      "discord": "1385124172757467166",
+      "badges": ["Themes"]
+    },
+    {
       "url": "https://vocaliza.github.io/skins-valenced/index.json",
       "source": "github.com/vocaliza/skins-valenced",
       "discord": "",
@@ -413,6 +419,12 @@
       "source": "https://github.com/shamu4life/valenced-plugins",
       "discord": "491453792508968969",
       "badges": ["Chat", "Notifications"]
+    },
+    {
+      "url": "https://shadow955king-alt.github.io/immortal-king-themes/index.json",
+      "source": "https://github.com/shadow955king-alt/valenced-immortal-king",
+      "discord": "1346056222133977150",
+      "badges": ["Themes"]
     }
   ]
 }

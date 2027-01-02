@@ -502,7 +502,7 @@ export function FloatingNav({
 						Pressable,
 						{
 							key: item.id,
-							onPress: () => !selected && onSelect(item.id),
+							onPress: () => onSelect(item.id),
 							accessibilityRole: 'tab',
 							accessibilityLabel: badge
 								? `${item.label}, ${badge.count}`
