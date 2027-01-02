@@ -3,7 +3,7 @@ import { ReactNativeSafeAreaContext } from '@valenced/externals/react-native-saf
 import { React, ReactNative } from '@valenced/react'
 import { FloatingNav } from './components'
 import { catalog, listings, save } from './data'
-import { AllPage, listed } from './pages/all'
+import { AllPage } from './pages/all'
 import { MainPage } from './pages/browse'
 import { HomePage } from './pages/home'
 import { InstalledPage, SelectionBar } from './pages/installed'
@@ -102,7 +102,6 @@ export function Browser() {
 
 	const items = KINDS.map(({ id, label }, index) => {
 		const near = index === active || warm
-		const count = listed(b, id, explore === 1 && newOnly).length
 		const page = `${explore}:${newOnly}:${id}`
 		if (near && tabbed && (index === active || !builtPages.current[page]))
 			builtPages.current[page] = virtual(
@@ -111,7 +110,7 @@ export function Browser() {
 			)
 		return {
 			id,
-			label: count ? `${label} (${count})` : label,
+			label,
 			page: near ? (builtPages.current[page] ?? null) : null,
 		}
 	})

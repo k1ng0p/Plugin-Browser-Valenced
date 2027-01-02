@@ -13,7 +13,7 @@ const letterOf = (name: string) => {
 	return first >= 'A' && first <= 'Z' ? first : '#'
 }
 
-export function listed(b: Ctx, tab: PluginKind, newOnly: boolean) {
+function listed(b: Ctx, tab: PluginKind, newOnly: boolean) {
 	return catalog.flatMap(repo =>
 		(listings.get(repo.url)?.plugins ?? [])
 			.filter(
